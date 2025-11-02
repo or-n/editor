@@ -9,12 +9,13 @@ pub type Action {
   Delete
   Run
   Modify
+  Name
 }
 
 pub fn binds() {
   let nav = [#("l", Down), #("h", Up), #("k", Left), #("j", Right)]
-  let mod = [#("f", Modify), #("Control", Insert), #("Shift", Delete)]
-  let extra = [#("Enter", Run)]
+  let mod = [#("f", Modify), #("a", Insert), #("q", Delete)]
+  let extra = [#("enter", Run), #("n", Name)]
   list.flatten([nav, mod, extra])
 }
 
@@ -28,5 +29,6 @@ pub fn str(action) {
     Delete -> "delete"
     Run -> "run"
     Modify -> "modify"
+    Name -> "name"
   }
 }

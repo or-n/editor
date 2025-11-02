@@ -1,6 +1,7 @@
 import action.{type Action}
-import base.{type Base, type Nav, type Zip, Nav, Node, hash}
+import base.{type Base, type Nav, Nav, Node, hash}
 import ffi
+import gleam/bool
 import gleam/dict
 import gleam/list
 import gleam/pair
@@ -10,8 +11,17 @@ import lustre
 import lustre/attribute.{attribute, class}
 import lustre/effect
 import lustre/element/html
-import lustre/event
 import run
+import sample
+import view_pre.{view_nav}
+
+pub type Mode {
+  Navigate
+  Modify
+  Insert
+  Delete
+  Name(String)
+}
 
 pub fn main() {
   let app = lustre.application(init, update, view)
@@ -23,43 +33,10 @@ type Model {
   Model(nav: Nav, base: base.Base, binds: List(#(String, Action)), mode: Mode)
 }
 
-type Mode {
-  Navigate
-  Modify
-  Insert
-  Delete
-}
-
-fn sep(xs) {
-  xs |> list.intersperse(html.text(nbsp))
-}
-
-fn def(tag, kids) {
-  let node = Node(tag, kids |> list.map(pair.first))
-  #(hash(node), node)
-}
-
-fn sample() {
-  let add = def("+", [])
-  let a = def("21", [])
-  let b = def("37", [])
-  let final = def("do", [add, a, b])
-  let terms = [add, a, b, final]
-  let names =
-    [#(a, "a"), #(b, "b")]
-    |> list.map(pair.map_first(_, pair.first))
-  let base = base.Base(dict.from_list(terms), dict.from_list(names))
-  #(base, final |> pair.first)
-}
-
-fn nav(id, base: Base) {
-  let node = base.terms |> dict.get(id) |> result.unwrap(Node("unfound", []))
-  Nav(#(id, node), [])
-}
-
 fn init(_flags) {
   let binds = action.binds()
-  let #(base, id_final) = sample()
+  let #(base, final) = sample.not_run()
+  let final = final |> pair.second
   let keydown =
     effect.from(fn(dispatch) {
       ffi.subscribe_keydown(fn(key) { dispatch(Keydown(key)) })
@@ -70,7 +47,7 @@ fn init(_flags) {
     })
   let effect = effect.batch([keydown, keyup])
   let mode = Navigate
-  #(Model(nav(id_final, base), base, binds, mode), effect)
+  #(Model(Nav(final, []), base, binds, mode), effect)
 }
 
 type Msg {
@@ -82,19 +59,18 @@ fn update(model: Model, msg) {
   case msg {
     Keyup(x) -> {
       echo { "up: " <> x }
-      case model.binds |> list.key_find(x) {
-        Ok(action) -> {
-          let model = model |> up(action)
-          #(model, effect.none())
-        }
-        _ -> #(model, effect.none())
+      {
+        use action <- result.try(model.binds |> list.key_find(x))
+        let model = model |> key_up(action)
+        #(model, effect.none()) |> Ok
       }
+      |> result.unwrap(#(model, effect.none()))
     }
     Keydown(x) -> {
       echo { "down: " <> x }
       case model.mode {
         Modify -> {
-          let #(hash, node) = model.nav.now
+          let node = model.nav.now
           case x {
             "Enter" -> {
               let mode = Navigate
@@ -105,34 +81,51 @@ fn update(model: Model, msg) {
               let tag = node.tag |> string.drop_end(1)
               let node = Node(tag, node.kids)
               let id = base.hash(node)
-              let now = #(id, node)
-              let nav = Nav(..model.nav, now:)
+              let nav = Nav(..model.nav, now: node)
               let terms = model.base.terms |> dict.insert(id, node)
               let base = base.Base(..model.base, terms:)
               let model = Model(..model, nav:, base:)
               #(model, effect.none())
             }
             _ -> {
-              case string.length(x) == 1 {
-                True -> {
-                  let node = Node(node.tag <> x, node.kids)
-                  let id = base.hash(node)
-                  let now = #(id, node)
-                  let nav = Nav(..model.nav, now:)
-                  let terms = model.base.terms |> dict.insert(id, node)
-                  let base = base.Base(..model.base, terms:)
-                  let model = Model(..model, nav:, base:)
-                  #(model, effect.none())
-                }
-                _ -> #(model, effect.none())
-              }
+              use <- bool.guard(string.length(x) != 1, #(model, effect.none()))
+              let node = Node(node.tag <> x, node.kids)
+              let id = base.hash(node)
+              let nav = Nav(..model.nav, now: node)
+              let terms = model.base.terms |> dict.insert(id, node)
+              let base = base.Base(..model.base, terms:)
+              let model = Model(..model, nav:, base:)
+              #(model, effect.none())
+            }
+          }
+        }
+        Name(name) -> {
+          case x {
+            "Enter" -> {
+              let mode = Navigate
+              let id = base.hash(model.nav.now)
+              let terms = model.base.terms |> dict.insert(id, model.nav.now)
+              let names = model.base.names |> dict.insert(id, name)
+              let base = base.Base(terms, names)
+              let model = Model(..model, mode:, base:)
+              #(model, effect.none())
+            }
+            "Backspace" -> {
+              let name = name |> string.drop_end(1)
+              let model = Model(..model, mode: Name(name))
+              #(model, effect.none())
+            }
+            _ -> {
+              use <- bool.guard(string.length(x) != 1, #(model, effect.none()))
+              let model = Model(..model, mode: Name(name <> x))
+              #(model, effect.none())
             }
           }
         }
         _ ->
-          case model.binds |> list.key_find(x) {
+          case model.binds |> list.key_find(x |> string.lowercase) {
             Ok(action) -> {
-              let model = model |> down(action)
+              let model = model |> key_down(action)
               #(model, effect.none())
             }
             _ -> #(model, effect.none())
@@ -142,75 +135,71 @@ fn update(model: Model, msg) {
   }
 }
 
-fn up(model: Model, action) {
-  case action {
-    action.Insert -> Model(..model, mode: Navigate)
-    action.Delete -> Model(..model, mode: Navigate)
+fn key_up(model: Model, action) {
+  case action, model.mode {
+    action.Insert, Insert -> Model(..model, mode: Navigate)
+    action.Delete, Delete -> Model(..model, mode: Navigate)
+    _, _ -> model
+  }
+}
+
+fn run(model: Model, insert, delete, navigate) {
+  let del_mode = model.mode
+  case model.mode {
+    Insert -> {
+      let #(nav, base, mode) = case insert(model.nav, model.base) {
+        Ok(#(nav, base)) -> #(nav, base, Modify)
+        Error(_) -> #(model.nav, model.base, model.mode)
+      }
+      Model(..model, nav:, base:, mode:)
+    }
+    Delete -> {
+      let #(nav, mode) = case delete(model.nav) {
+        Ok(nav) -> #(nav, del_mode)
+        Error(_) -> #(model.nav, model.mode)
+      }
+      Model(..model, nav:, mode:)
+    }
+    Navigate -> {
+      let #(nav, base) = case navigate(model.nav, model.base) {
+        Ok(new) -> new
+        Error(_) -> #(model.nav, model.base)
+      }
+      Model(..model, nav:, base:)
+    }
     _ -> model
   }
 }
 
-fn down(model: Model, action) {
+fn key_down(model: Model, action) {
+  let base_down = fn(nav: Nav, base: Base) {
+    let id = hash(nav.now)
+    use <- bool.guard(base.names |> dict.has_key(id), {
+      let names = base.names |> dict.delete(id)
+      let base = base.Base(..base, names:)
+      Ok(#(nav, base))
+    })
+    base.down(nav, base)
+  }
   case action {
-    action.Down -> {
-      case model.mode {
-        Insert -> {
-          let #(nav, base) = base.down_insert(model.nav, model.base)
-          Model(..model, nav:, base:)
-        }
-        _ -> {
-          let nav = base.down(model.nav, model.base)
-          Model(..model, nav:)
-        }
-      }
-    }
-    action.Up -> {
-      case model.mode {
-        Insert -> {
-          let #(nav, base) = base.up_insert(model.nav, model.base)
-          Model(..model, nav:, base:)
-        }
-        _ -> {
-          let nav = base.up(model.nav, model.base)
-          Model(..model, nav:)
-        }
-      }
-    }
-    action.Left -> {
-      case model.mode {
-        Insert -> {
-          let #(nav, base) = base.left_insert(model.nav, model.base)
-          Model(..model, nav:, base:)
-        }
-        _ -> {
-          let nav = base.left(model.nav, model.base)
-          Model(..model, nav:)
-        }
-      }
-    }
-    action.Right -> {
-      case model.mode {
-        Insert -> {
-          let #(nav, base) = base.right_insert(model.nav, model.base)
-          Model(..model, nav:, base:)
-        }
-        _ -> {
-          let nav = base.right(model.nav, model.base)
-          Model(..model, nav:)
-        }
-      }
-    }
+    action.Up -> run(model, base.up_insert, base.up_delete, base.up)
+    action.Down -> run(model, base.down_insert, base.down_delete, base_down)
+    action.Left -> run(model, base.left_insert, base.left_delete, base.left)
+    action.Right -> run(model, base.right_insert, base.right_delete, base.right)
     action.Modify -> Model(..model, mode: Modify)
-    action.Insert -> Model(..model, mode: Insert)
-    action.Delete -> Model(..model, mode: Delete)
+    action.Insert -> {
+      use <- bool.guard(model.mode == Navigate, Model(..model, mode: Insert))
+      model
+    }
+    action.Delete -> {
+      use <- bool.guard(model.mode == Navigate, Model(..model, mode: Delete))
+      model
+    }
     action.Run -> {
-      let #(hash, node) = model.nav.now
-      case run.run_node(node, model.base, dict.from_list([])) {
-        Ok(node) -> {
-          let id = base.hash(node)
-          let nav = Nav(#(id, node), model.nav.history)
-          let terms = model.base.terms |> dict.insert(id, node)
-          let base = base.Base(..model.base, terms:)
+      let node = model.nav.now
+      case run.run_node(node, model.base, run.default_ctx()) {
+        Ok(#(node, base)) -> {
+          let nav = Nav(node, model.nav.history)
           Model(..model, nav:, base:)
         }
         Error(msg) -> {
@@ -219,79 +208,13 @@ fn down(model: Model, action) {
         }
       }
     }
+    action.Name -> Model(..model, mode: Name(""))
   }
 }
-
-const nbsp = "\u{00A0}"
 
 const wallpaper = "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fcdn.wallpapersafari.com%2F12%2F90%2FM67kEJ.jpg&f=1&nofb=1&ipt=b3891a3fb297a81aa3b9df3cae22e7fca14b20385a1cd9f02e7441ea9fdb71fc"
 
-fn view_ast(tag, kids, mode) {
-  let tag_view = case mode {
-    Navigate -> html.text(tag)
-    Modify -> {
-      let a = html.span([class("text-white")], [html.text(tag)])
-      let b = html.span([class("text-red-500 font-bold")], [html.text("_")])
-      html.span([class("bg-black/50 rounded-xl")], [a, b])
-    }
-    Insert -> html.text("insert")
-    Delete -> html.text("delete")
-  }
-  let xs = case list.is_empty(kids) {
-    True -> [tag_view]
-    _ ->
-      list.flatten([
-        [tag_view],
-        [html.text("[")],
-        kids |> sep(),
-        [html.text("]")],
-      ])
-  }
-  html.span([], xs)
-}
-
-fn view_tree_result(hash, base: Base) {
-  use <- result.lazy_or(
-    base.names
-    |> dict.get(hash)
-    |> result.map(fn(name) {
-      html.span([class("text-green-200")], [html.text(name)])
-    }),
-  )
-  base.terms
-  |> dict.get(hash)
-  |> result.map(fn(node) {
-    view_ast(node.tag, node.kids |> list.map(view_tree(_, base)), Navigate)
-  })
-}
-
-fn view_tree(hash, base) {
-  view_tree_result(hash, base) |> result.unwrap(html.text("not found"))
-}
-
-fn view_zip(base: Base) {
-  fn(inside, zip: #(base.Hash, Zip)) {
-    let #(_hash, zip) = zip
-    let kids =
-      list.flatten([
-        zip.before |> list.map(view_tree(_, base)),
-        [inside],
-        zip.after |> list.map(view_tree(_, base)),
-      ])
-    view_ast(zip.tag, kids, Navigate)
-  }
-}
-
-fn view_nav(nav: Nav, base: Base, mode: Mode) {
-  let #(hash, node) = nav.now
-  // let i =
-  //   html.span([class("bg-black/50 rounded-xl py-2")], [view_tree(hash, base)])
-  let i =
-    html.span([class("bg-black/50 rounded-xl py-2")], [
-      view_ast(node.tag, node.kids |> list.map(view_tree(_, base)), mode),
-    ])
-  nav.history |> list.fold(i, view_zip(base))
-}
+// const wallpaper = "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fwww.hdwallpapers.in%2Fdownload%2Fblack_triangles_4k-HD.jpg&f=1&nofb=1&ipt=bc81f5e756f135f5fdb807f8cab8fd9c4d15df4722172f4f11edec4e7fc8d1d3"
 
 fn view_bind(bind) {
   let #(key, action) = bind
@@ -304,8 +227,7 @@ fn view_bind(bind) {
 }
 
 fn view_binds(binds) {
-  let binds = binds |> list.map(view_bind)
-  html.div([class("space-x-8")], binds)
+  html.div([class("space-x-8")], binds |> list.map(view_bind))
 }
 
 fn view(model: Model) {
@@ -320,10 +242,11 @@ fn view(model: Model) {
       html.div(
         [
           class(
-            "bg-black/20 backdrop-blur-sm rounded-2xl p-16 shadow-lg space-y-8 text-2xl",
+            "bg-black/20 backdrop-blur-md rounded-3xl p-16 shadow-lg space-y-8 text-2xl",
+            // <> " min-w-[50%]",
           ),
         ],
-        [view_nav(model.nav, model.base, model.mode)],
+        [view_nav(model.nav, model.base)],
       ),
       html.footer(
         [

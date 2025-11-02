@@ -545,8 +545,8 @@ function bitArrayValidateRange(bitArray, start4, end) {
 }
 var Result = class _Result extends CustomType {
   // @internal
-  static isResult(data2) {
-    return data2 instanceof _Result;
+  static isResult(data) {
+    return data instanceof _Result;
   }
 };
 var Ok = class extends Result {
@@ -570,10 +570,10 @@ var Error = class extends Result {
   }
 };
 function isEqual(x, y) {
-  let values3 = [x, y];
-  while (values3.length) {
-    let a = values3.pop();
-    let b = values3.pop();
+  let values2 = [x, y];
+  while (values2.length) {
+    let a = values2.pop();
+    let b = values2.pop();
     if (a === b) continue;
     if (!isObject(a) || !isObject(b)) return false;
     let unequal = !structurallyCompatibleObjects(a, b) || unequalDates(a, b) || unequalBuffers(a, b) || unequalArrays(a, b) || unequalMaps(a, b) || unequalSets(a, b) || unequalRegExps(a, b);
@@ -588,7 +588,7 @@ function isEqual(x, y) {
     }
     let [keys2, get2] = getters(a);
     for (let k of keys2(a)) {
-      values3.push(get2(a, k), get2(b, k));
+      values2.push(get2(a, k), get2(b, k));
     }
   }
   return true;
@@ -683,9 +683,9 @@ function hashObject(o) {
   const proto = Object.getPrototypeOf(o);
   if (proto !== null && typeof proto.hashCode === "function") {
     try {
-      const code = o.hashCode(o);
-      if (typeof code === "number") {
-        return code;
+      const code2 = o.hashCode(o);
+      if (typeof code2 === "number") {
+        return code2;
       }
     } catch {
     }
@@ -1345,6 +1345,15 @@ var Dict = class _Dict {
 };
 var unequalDictSymbol = /* @__PURE__ */ Symbol();
 
+// build/dev/javascript/gleam_stdlib/gleam/bool.mjs
+function guard(requirement, consequence, alternative) {
+  if (requirement) {
+    return consequence;
+  } else {
+    return alternative();
+  }
+}
+
 // build/dev/javascript/gleam_stdlib/gleam/option.mjs
 var None = class extends CustomType {
 };
@@ -1398,14 +1407,6 @@ function reverse(list4) {
 function is_empty2(list4) {
   return isEqual(list4, toList([]));
 }
-function first(list4) {
-  if (list4 instanceof Empty) {
-    return new Error(void 0);
-  } else {
-    let first$1 = list4.head;
-    return new Ok(first$1);
-  }
-}
 function map_loop(loop$list, loop$fun, loop$acc) {
   while (true) {
     let list4 = loop$list;
@@ -1451,24 +1452,6 @@ function try_map_loop(loop$list, loop$fun, loop$acc) {
 function try_map(list4, fun) {
   return try_map_loop(list4, fun, toList([]));
 }
-function drop(loop$list, loop$n) {
-  while (true) {
-    let list4 = loop$list;
-    let n = loop$n;
-    let $ = n <= 0;
-    if ($) {
-      return list4;
-    } else {
-      if (list4 instanceof Empty) {
-        return toList([]);
-      } else {
-        let rest$1 = list4.tail;
-        loop$list = rest$1;
-        loop$n = n - 1;
-      }
-    }
-  }
-}
 function take_loop(loop$list, loop$n, loop$acc) {
   while (true) {
     let list4 = loop$list;
@@ -1496,19 +1479,19 @@ function take(list4, n) {
 function append_loop(loop$first, loop$second) {
   while (true) {
     let first3 = loop$first;
-    let second = loop$second;
+    let second2 = loop$second;
     if (first3 instanceof Empty) {
-      return second;
+      return second2;
     } else {
       let first$1 = first3.head;
       let rest$1 = first3.tail;
       loop$first = rest$1;
-      loop$second = prepend(first$1, second);
+      loop$second = prepend(first$1, second2);
     }
   }
 }
-function append(first3, second) {
-  return append_loop(reverse(first3), second);
+function append(first3, second2) {
+  return append_loop(reverse(first3), second2);
 }
 function prepend2(list4, item) {
   return prepend(item, list4);
@@ -1543,6 +1526,29 @@ function fold(loop$list, loop$initial, loop$fun) {
       loop$list = rest$1;
       loop$initial = fun(initial, first$1);
       loop$fun = fun;
+    }
+  }
+}
+function try_fold(loop$list, loop$initial, loop$fun) {
+  while (true) {
+    let list4 = loop$list;
+    let initial = loop$initial;
+    let fun = loop$fun;
+    if (list4 instanceof Empty) {
+      return new Ok(initial);
+    } else {
+      let first$1 = list4.head;
+      let rest$1 = list4.tail;
+      let $ = fun(initial, first$1);
+      if ($ instanceof Ok) {
+        let result = $[0];
+        loop$list = rest$1;
+        loop$initial = result;
+        loop$fun = fun;
+      } else {
+        let error = $;
+        return error;
+      }
     }
   }
 }
@@ -1953,30 +1959,6 @@ function sort(list4, compare4) {
     }
   }
 }
-function split_loop(loop$list, loop$n, loop$taken) {
-  while (true) {
-    let list4 = loop$list;
-    let n = loop$n;
-    let taken = loop$taken;
-    let $ = n <= 0;
-    if ($) {
-      return [reverse(taken), list4];
-    } else {
-      if (list4 instanceof Empty) {
-        return [reverse(taken), toList([])];
-      } else {
-        let first$1 = list4.head;
-        let rest$1 = list4.tail;
-        loop$list = rest$1;
-        loop$n = n - 1;
-        loop$taken = prepend(first$1, taken);
-      }
-    }
-  }
-}
-function split(list4, index3) {
-  return split_loop(list4, index3, toList([]));
-}
 function key_find(keyword_list, desired_key) {
   return find_map(
     keyword_list,
@@ -2038,8 +2020,8 @@ function drop_end(string5, num_graphemes) {
     return slice(string5, 0, string_length(string5) - num_graphemes);
   }
 }
-function append2(first3, second) {
-  return first3 + second;
+function append2(first3, second2) {
+  return first3 + second2;
 }
 function concat_loop(loop$strings, loop$accumulator) {
   while (true) {
@@ -2057,6 +2039,24 @@ function concat_loop(loop$strings, loop$accumulator) {
 }
 function concat2(strings) {
   return concat_loop(strings, "");
+}
+function repeat_loop(loop$string, loop$times, loop$acc) {
+  while (true) {
+    let string5 = loop$string;
+    let times = loop$times;
+    let acc = loop$acc;
+    let $ = times <= 0;
+    if ($) {
+      return acc;
+    } else {
+      loop$string = string5;
+      loop$times = times - 1;
+      loop$acc = acc + string5;
+    }
+  }
+}
+function repeat(string5, times) {
+  return repeat_loop(string5, times, "");
 }
 function join_loop(loop$strings, loop$separator, loop$accumulator) {
   while (true) {
@@ -2101,8 +2101,8 @@ var Decoder = class extends CustomType {
     this.function = function$;
   }
 };
-function run(data2, decoder) {
-  let $ = decoder.function(data2);
+function run(data, decoder) {
+  let $ = decoder.function(data);
   let maybe_invalid_data = $[0];
   let errors = $[1];
   if (errors instanceof Empty) {
@@ -2115,9 +2115,9 @@ function map2(decoder, transformer) {
   return new Decoder(
     (d) => {
       let $ = decoder.function(d);
-      let data2 = $[0];
+      let data = $[0];
       let errors = $[1];
-      return [transformer(data2), errors];
+      return [transformer(data), errors];
     }
   );
 }
@@ -2229,6 +2229,12 @@ var trim_end_regex = /* @__PURE__ */ new RegExp(`[${unicode_whitespaces}]*$`);
 function new_map() {
   return Dict.new();
 }
+function map_to_list(map4) {
+  return List.fromArray(map4.entries());
+}
+function map_remove(key, map4) {
+  return map4.delete(key);
+}
 function map_get(map4, key) {
   const value = map4.get(key, NOT_FOUND);
   if (value === NOT_FOUND) {
@@ -2241,6 +2247,12 @@ function map_insert(key, value, map4) {
 }
 
 // build/dev/javascript/gleam_stdlib/gleam/dict.mjs
+function do_has_key(key, dict3) {
+  return !isEqual(map_get(dict3, key), new Error(void 0));
+}
+function has_key(dict3, key) {
+  return do_has_key(key, dict3);
+}
 function insert(dict3, key, value) {
   return map_insert(key, value, dict3);
 }
@@ -2262,15 +2274,58 @@ function from_list_loop(loop$list, loop$initial) {
 function from_list(list4) {
   return from_list_loop(list4, new_map());
 }
+function insert_pair(dict3, pair2) {
+  return insert(dict3, pair2[0], pair2[1]);
+}
+function fold_inserts(loop$new_entries, loop$dict) {
+  while (true) {
+    let new_entries = loop$new_entries;
+    let dict3 = loop$dict;
+    if (new_entries instanceof Empty) {
+      return dict3;
+    } else {
+      let first3 = new_entries.head;
+      let rest = new_entries.tail;
+      loop$new_entries = rest;
+      loop$dict = insert_pair(dict3, first3);
+    }
+  }
+}
+function merge(dict3, new_entries) {
+  let _pipe = new_entries;
+  let _pipe$1 = map_to_list(_pipe);
+  return fold_inserts(_pipe$1, dict3);
+}
+function delete$(dict3, key) {
+  return map_remove(key, dict3);
+}
+function drop(loop$dict, loop$disallowed_keys) {
+  while (true) {
+    let dict3 = loop$dict;
+    let disallowed_keys = loop$disallowed_keys;
+    if (disallowed_keys instanceof Empty) {
+      return dict3;
+    } else {
+      let first3 = disallowed_keys.head;
+      let rest = disallowed_keys.tail;
+      loop$dict = delete$(dict3, first3);
+      loop$disallowed_keys = rest;
+    }
+  }
+}
 
 // build/dev/javascript/gleam_stdlib/gleam/pair.mjs
-function first2(pair) {
-  let a = pair[0];
+function first(pair2) {
+  let a = pair2[0];
   return a;
 }
-function map_first(pair, fun) {
-  let a = pair[0];
-  let b = pair[1];
+function second(pair2) {
+  let a = pair2[1];
+  return a;
+}
+function map_first(pair2, fun) {
+  let a = pair2[0];
+  let b = pair2[1];
   return [fun(a), b];
 }
 
@@ -2301,11 +2356,11 @@ function unwrap(result, default$) {
     return default$;
   }
 }
-function lazy_or(first3, second) {
+function lazy_or(first3, second2) {
   if (first3 instanceof Ok) {
     return first3;
   } else {
-    return second();
+    return second2();
   }
 }
 function replace_error(result, error) {
@@ -2314,15 +2369,6 @@ function replace_error(result, error) {
     return new Ok(x);
   } else {
     return new Error(error);
-  }
-}
-
-// build/dev/javascript/gleam_stdlib/gleam/bool.mjs
-function guard(requirement, consequence, alternative) {
-  if (requirement) {
-    return consequence;
-  } else {
-    return alternative();
   }
 }
 
@@ -2395,7 +2441,7 @@ var Handler = class extends CustomType {
     this.message = message;
   }
 };
-function merge(loop$attributes, loop$merged) {
+function merge2(loop$attributes, loop$merged) {
   while (true) {
     let attributes = loop$attributes;
     let merged = loop$merged;
@@ -2516,7 +2562,7 @@ function prepare(attributes) {
       let _pipe$1 = sort(_pipe, (a, b) => {
         return compare3(b, a);
       });
-      return merge(_pipe$1, empty_list);
+      return merge2(_pipe$1, empty_list);
     }
   }
 }
@@ -2684,8 +2730,8 @@ function matches(path, candidates) {
   }
 }
 var separator_event = "\n";
-function event(path, event4) {
-  return do_to_string(path, toList([separator_event, event4]));
+function event(path, event2) {
+  return do_to_string(path, toList([separator_event, event2]));
 }
 
 // build/dev/javascript/lustre/lustre/vdom/vnode.mjs
@@ -2941,7 +2987,7 @@ function remove_attributes(handlers, path, attributes) {
     }
   );
 }
-function handle(events, path, name, event4) {
+function handle(events, path, name, event2) {
   let next_dispatched_paths = prepend(path, events.next_dispatched_paths);
   let _block;
   let _record = events;
@@ -2957,7 +3003,7 @@ function handle(events, path, name, event4) {
   );
   if ($ instanceof Ok) {
     let handler = $[0];
-    return [events$1, run(event4, handler)];
+    return [events$1, run(event2, handler)];
   } else {
     return [events$1, new Error(toList([]))];
   }
@@ -3168,6 +3214,12 @@ function footer(attrs, children) {
 }
 function div(attrs, children) {
   return element2("div", attrs, children);
+}
+function pre(attrs, children) {
+  return element2("pre", attrs, children);
+}
+function code(attrs, children) {
+  return element2("code", attrs, children);
 }
 function span(attrs, children) {
   return element2("span", attrs, children);
@@ -4234,7 +4286,7 @@ function diff(events, old, new$8) {
 var setTimeout = globalThis.setTimeout;
 var clearTimeout = globalThis.clearTimeout;
 var createElementNS = (ns, name) => document().createElementNS(ns, name);
-var createTextNode = (data2) => document().createTextNode(data2);
+var createTextNode = (data) => document().createTextNode(data);
 var createDocumentFragment = () => document().createDocumentFragment();
 var insertBefore = (parent, node, reference) => parent.insertBefore(node, reference);
 var moveBefore = SUPPORTS_MOVE_BEFORE ? (parent, node, reference) => parent.moveBefore(node, reference) : insertBefore;
@@ -4245,7 +4297,7 @@ var removeAttribute = (node, name) => node.removeAttribute(name);
 var addEventListener = (node, name, handler, options) => node.addEventListener(name, handler, options);
 var removeEventListener = (node, name, handler) => node.removeEventListener(name, handler);
 var setInnerHtml = (node, innerHtml) => node.innerHTML = innerHtml;
-var setData = (node, data2) => node.data = data2;
+var setData = (node, data) => node.data = data;
 var meta = Symbol("lustre");
 var MetadataNode = class {
   constructor(kind, parent, node, key) {
@@ -4531,7 +4583,7 @@ var Reconciler = class {
         addEventListener(node, name, handleEvent, { passive });
         this.#updateDebounceThrottle(throttles, name, throttleDelay);
         this.#updateDebounceThrottle(debouncers, name, debounceDelay);
-        handlers.set(name, (event4) => this.#handleEvent(attribute3, event4));
+        handlers.set(name, (event2) => this.#handleEvent(attribute3, event2));
         break;
       }
     }
@@ -4552,8 +4604,8 @@ var Reconciler = class {
       map4.delete(name);
     }
   }
-  #handleEvent(attribute3, event4) {
-    const { currentTarget, type } = event4;
+  #handleEvent(attribute3, event2) {
+    const { currentTarget, type } = event2;
     const { debouncers, throttles } = currentTarget[meta];
     const path = getPath(currentTarget);
     const {
@@ -4562,35 +4614,35 @@ var Reconciler = class {
       include,
       immediate
     } = attribute3;
-    if (prevent.kind === always_kind) event4.preventDefault();
-    if (stop.kind === always_kind) event4.stopPropagation();
+    if (prevent.kind === always_kind) event2.preventDefault();
+    if (stop.kind === always_kind) event2.stopPropagation();
     if (type === "submit") {
-      event4.detail ??= {};
-      event4.detail.formData = [
-        ...new FormData(event4.target, event4.submitter).entries()
+      event2.detail ??= {};
+      event2.detail.formData = [
+        ...new FormData(event2.target, event2.submitter).entries()
       ];
     }
-    const data2 = this.#useServerEvents ? createServerEvent(event4, include ?? []) : event4;
+    const data = this.#useServerEvents ? createServerEvent(event2, include ?? []) : event2;
     const throttle = throttles.get(type);
     if (throttle) {
       const now = Date.now();
-      const last2 = throttle.last || 0;
-      if (now > last2 + throttle.delay) {
+      const last3 = throttle.last || 0;
+      if (now > last3 + throttle.delay) {
         throttle.last = now;
-        throttle.lastEvent = event4;
-        this.#dispatch(data2, path, type, immediate);
+        throttle.lastEvent = event2;
+        this.#dispatch(data, path, type, immediate);
       }
     }
     const debounce = debouncers.get(type);
     if (debounce) {
       clearTimeout(debounce.timeout);
       debounce.timeout = setTimeout(() => {
-        if (event4 === throttles.get(type)?.lastEvent) return;
-        this.#dispatch(data2, path, type, immediate);
+        if (event2 === throttles.get(type)?.lastEvent) return;
+        this.#dispatch(data, path, type, immediate);
       }, debounce.delay);
     }
     if (!throttle && !debounce) {
-      this.#dispatch(data2, path, type, immediate);
+      this.#dispatch(data, path, type, immediate);
     }
   }
 };
@@ -4605,22 +4657,22 @@ var iterate = (list4, callback) => {
     }
   }
 };
-var handleEvent = (event4) => {
-  const { currentTarget, type } = event4;
+var handleEvent = (event2) => {
+  const { currentTarget, type } = event2;
   const handler = currentTarget[meta].handlers.get(type);
-  handler(event4);
+  handler(event2);
 };
-var createServerEvent = (event4, include = []) => {
-  const data2 = {};
-  if (event4.type === "input" || event4.type === "change") {
+var createServerEvent = (event2, include = []) => {
+  const data = {};
+  if (event2.type === "input" || event2.type === "change") {
     include.push("target.value");
   }
-  if (event4.type === "submit") {
+  if (event2.type === "submit") {
     include.push("detail.formData");
   }
   for (const property3 of include) {
     const path = property3.split(".");
-    for (let i = 0, input = event4, output = data2; i < path.length; i++) {
+    for (let i = 0, input = event2, output = data; i < path.length; i++) {
       if (i === path.length - 1) {
         output[path[i]] = input[path[i]];
         break;
@@ -4629,7 +4681,7 @@ var createServerEvent = (event4, include = []) => {
       input = input[path[i]];
     }
   }
-  return data2;
+  return data;
 };
 var syncedBooleanAttribute = /* @__NO_SIDE_EFFECTS__ */ (name) => {
   return {
@@ -4873,30 +4925,30 @@ var Runtime = class {
     this.#model = model;
     this.#view = view2;
     this.#update = update3;
-    this.root.addEventListener("context-request", (event4) => {
-      if (!(event4.context && event4.callback)) return;
-      if (!this.#contexts.has(event4.context)) return;
-      event4.stopImmediatePropagation();
-      const context = this.#contexts.get(event4.context);
-      if (event4.subscribe) {
+    this.root.addEventListener("context-request", (event2) => {
+      if (!(event2.context && event2.callback)) return;
+      if (!this.#contexts.has(event2.context)) return;
+      event2.stopImmediatePropagation();
+      const context = this.#contexts.get(event2.context);
+      if (event2.subscribe) {
         const unsubscribe = () => {
           context.subscribers = context.subscribers.filter(
-            (subscriber) => subscriber !== event4.callback
+            (subscriber) => subscriber !== event2.callback
           );
         };
-        context.subscribers.push([event4.callback, unsubscribe]);
-        event4.callback(context.value, unsubscribe);
+        context.subscribers.push([event2.callback, unsubscribe]);
+        event2.callback(context.value, unsubscribe);
       } else {
-        event4.callback(context.value);
+        event2.callback(context.value);
       }
     });
-    this.#reconciler = new Reconciler(this.root, (event4, path, name) => {
-      const [events, result] = handle(this.#events, path, name, event4);
+    this.#reconciler = new Reconciler(this.root, (event2, path, name) => {
+      const [events, result] = handle(this.#events, path, name, event2);
       this.#events = events;
       if (result.isOk()) {
         const handler = result[0];
-        if (handler.stop_propagation) event4.stopPropagation();
-        if (handler.prevent_default) event4.preventDefault();
+        if (handler.stop_propagation) event2.stopPropagation();
+        if (handler.prevent_default) event2.preventDefault();
         this.dispatch(handler.message, false);
       }
     });
@@ -4917,11 +4969,11 @@ var Runtime = class {
       this.#tick(effects);
     }
   }
-  emit(event4, data2) {
+  emit(event2, data) {
     const target = this.root.host ?? this.root;
     target.dispatchEvent(
-      new CustomEvent(event4, {
-        detail: data2,
+      new CustomEvent(event2, {
+        detail: data,
         bubbles: true,
         composed: true
       })
@@ -4963,7 +5015,7 @@ var Runtime = class {
   #shouldFlush = false;
   #actions = {
     dispatch: (msg, immediate) => this.dispatch(msg, immediate),
-    emit: (event4, data2) => this.emit(event4, data2),
+    emit: (event2, data) => this.emit(event2, data),
     select: () => {
     },
     root: () => this.root,
@@ -5044,10 +5096,10 @@ var EffectDispatchedMessage = class extends CustomType {
   }
 };
 var EffectEmitEvent = class extends CustomType {
-  constructor(name, data2) {
+  constructor(name, data) {
     super();
     this.name = name;
-    this.data = data2;
+    this.data = data;
   }
 };
 var SystemRequestedShutdown = class extends CustomType {
@@ -5114,8 +5166,8 @@ var Spa = class {
   dispatch(msg, immediate) {
     this.#runtime.dispatch(msg, immediate);
   }
-  emit(event4, data2) {
-    this.#runtime.emit(event4, data2);
+  emit(event2, data) {
+    this.#runtime.emit(event2, data);
   }
 };
 var start = ({ init: init2, update: update3, view: view2 }, selector, flags) => {
@@ -5173,8 +5225,10 @@ var Run = class extends CustomType {
 };
 var Modify = class extends CustomType {
 };
+var Name = class extends CustomType {
+};
 function binds() {
-  let nav2 = toList([
+  let nav = toList([
     ["l", new Down()],
     ["h", new Up()],
     ["k", new Left()],
@@ -5182,11 +5236,11 @@ function binds() {
   ]);
   let mod = toList([
     ["f", new Modify()],
-    ["Control", new Insert2()],
-    ["Shift", new Delete()]
+    ["a", new Insert2()],
+    ["q", new Delete()]
   ]);
-  let extra = toList([["Enter", new Run()]]);
-  return flatten(toList([nav2, mod, extra]));
+  let extra = toList([["enter", new Run()], ["n", new Name()]]);
+  return flatten(toList([nav, mod, extra]));
 }
 function str(action) {
   if (action instanceof Up) {
@@ -5203,8 +5257,10 @@ function str(action) {
     return "delete";
   } else if (action instanceof Run) {
     return "run";
-  } else {
+  } else if (action instanceof Modify) {
     return "modify";
+  } else {
+    return "name";
   }
 }
 
@@ -5241,202 +5297,363 @@ var Nav = class extends CustomType {
 function hash(node) {
   return node.tag + join(node.kids, "");
 }
-function up(nav2, _) {
-  let $ = nav2.history;
-  if ($ instanceof Empty) {
-    return nav2;
-  } else {
-    let rest = $.tail;
-    let hash$1 = $.head[0];
-    let zip2 = $.head[1];
-    let $1 = nav2.now;
-    let now_hash = $1[0];
-    let kids = flatten(
-      toList([zip2.before, toList([now_hash]), zip2.after])
-    );
-    let now = [hash$1, new Node(zip2.tag, kids)];
-    return new Nav(now, rest);
-  }
-}
-function up_insert(nav2, base) {
-  let $ = nav2.now;
-  let id = $[0];
-  let new$8 = new Node("", toList([id]));
-  let now = [hash(new$8), new$8];
+function migrate(base, other) {
   let _block;
-  let _record = nav2;
-  _block = new Nav(now, _record.history);
-  let nav$1 = _block;
-  let _block$1;
   let _pipe = base.terms;
-  _block$1 = insert(_pipe, hash(new$8), new$8);
-  let terms = _block$1;
-  let _block$2;
-  let _record$1 = base;
-  _block$2 = new Base(terms, _record$1.names);
-  let base$1 = _block$2;
-  return [nav$1, base$1];
+  _block = merge(_pipe, other.terms);
+  let terms = _block;
+  let _block$1;
+  let _pipe$1 = base.names;
+  _block$1 = merge(_pipe$1, other.names);
+  let names = _block$1;
+  return new Base(terms, names);
 }
-function down(nav2, base) {
-  let $ = nav2.now;
-  let hash$1 = $[0];
-  let node = $[1];
-  let $1 = node.kids;
-  if ($1 instanceof Empty) {
-    return nav2;
+function first2(xs) {
+  if (xs instanceof Empty) {
+    return new Error(void 0);
   } else {
-    let first3 = $1.head;
-    let rest = $1.tail;
-    let $2 = (() => {
+    let first$1 = xs.head;
+    let rest = xs.tail;
+    return new Ok([first$1, rest]);
+  }
+}
+function last2(xs) {
+  let n = length(xs);
+  return try$(
+    (() => {
+      let _pipe = xs;
+      return last(_pipe);
+    })(),
+    (last3) => {
+      let init2 = take(xs, n - 1);
+      let _pipe = [last3, init2];
+      return new Ok(_pipe);
+    }
+  );
+}
+function up(nav, base) {
+  return try$(
+    (() => {
+      let _pipe = nav.history;
+      let _pipe$1 = first2(_pipe);
+      return replace_error(_pipe$1, "history empty");
+    })(),
+    (_use0) => {
+      let zip2 = _use0[0];
+      let rest = _use0[1];
+      let id2 = hash(nav.now);
+      let _block;
       let _pipe = base.terms;
-      return map_get(_pipe, first3);
-    })();
-    if ($2 instanceof Ok) {
-      let first_node = $2[0];
-      let now = [first3, first_node];
-      let new$8 = [hash$1, new Zip(node.tag, toList([]), rest)];
-      return new Nav(now, prepend(new$8, nav2.history));
-    } else {
-      return nav2;
-    }
-  }
-}
-function down_insert(nav2, base) {
-  let $ = nav2.now;
-  let node = $[1];
-  let new$8 = new Node("", toList([]));
-  let now = [hash(new$8), new$8];
-  let kids = flatten(toList([node.kids, toList([hash(new$8)])]));
-  let parent = new Node(node.tag, kids);
-  let zip2 = new Zip(node.tag, node.kids, toList([]));
-  let history = prepend([hash(parent), zip2], nav2.history);
-  let nav$1 = new Nav(now, history);
-  return [nav$1, base];
-}
-function left(nav2, base) {
-  let $ = nav2.now;
-  let now_hash = $[0];
-  let $1 = nav2.history;
-  if ($1 instanceof Empty) {
-    return nav2;
-  } else {
-    let rest = $1.tail;
-    let hash$1 = $1.head[0];
-    let tag = $1.head[1].tag;
-    let before = $1.head[1].before;
-    let after = $1.head[1].after;
-    let $2 = last(before);
-    if ($2 instanceof Ok) {
-      let last2 = $2[0];
-      let n = length(before);
-      let init2 = take(before, n - 1);
-      let zip2 = new Zip(tag, init2, prepend(now_hash, after));
-      let $3 = (() => {
-        let _pipe = base.terms;
-        return map_get(_pipe, last2);
-      })();
-      if ($3 instanceof Ok) {
-        let node = $3[0];
-        return new Nav([last2, node], prepend([hash$1, zip2], rest));
-      } else {
-        return nav2;
-      }
-    } else {
-      return nav2;
-    }
-  }
-}
-function left_insert(nav2, base) {
-  let $ = nav2.history;
-  if ($ instanceof Empty) {
-    return [nav2, base];
-  } else {
-    let rest = $.tail;
-    let zip2 = $.head[1];
-    let $1 = nav2.now;
-    let id = $1[0];
-    let new$8 = new Node("", toList([]));
-    let now = [hash(new$8), new$8];
-    let kids = flatten(
-      toList([zip2.before, toList([hash(new$8), id]), zip2.after])
-    );
-    let parent = new Node(zip2.tag, kids);
-    let zip$1 = new Zip(
-      zip2.tag,
-      zip2.before,
-      (() => {
-        let _pipe = zip2.after;
-        return prepend2(_pipe, id);
-      })()
-    );
-    let history = prepend([hash(parent), zip$1], rest);
-    let nav$1 = new Nav(now, history);
-    return [nav$1, base];
-  }
-}
-function right(nav2, base) {
-  let $ = nav2.now;
-  let now_hash = $[0];
-  let $1 = nav2.history;
-  if ($1 instanceof Empty) {
-    return nav2;
-  } else {
-    let rest = $1.tail;
-    let hash$1 = $1.head[0];
-    let tag = $1.head[1].tag;
-    let before = $1.head[1].before;
-    let after = $1.head[1].after;
-    let $2 = first(after);
-    if ($2 instanceof Ok) {
-      let first3 = $2[0];
-      let tail = drop(after, 1);
-      let zip2 = new Zip(
-        tag,
-        flatten(toList([before, toList([now_hash])])),
-        tail
+      _block = insert(_pipe, id2, nav.now);
+      let terms = _block;
+      let _block$1;
+      let _record = base;
+      _block$1 = new Base(terms, _record.names);
+      let base$1 = _block$1;
+      let kids = flatten(
+        toList([zip2.before, toList([hash(nav.now)]), zip2.after])
       );
-      let $3 = (() => {
-        let _pipe = base.terms;
-        return map_get(_pipe, first3);
-      })();
-      if ($3 instanceof Ok) {
-        let node = $3[0];
-        return new Nav([first3, node], prepend([hash$1, zip2], rest));
-      } else {
-        return nav2;
-      }
-    } else {
-      return nav2;
+      let now = new Node(zip2.tag, kids);
+      let nav$1 = new Nav(now, rest);
+      let _pipe$1 = [nav$1, base$1];
+      return new Ok(_pipe$1);
     }
-  }
+  );
 }
-function right_insert(nav2, base) {
-  let $ = nav2.history;
-  if ($ instanceof Empty) {
-    return [nav2, base];
-  } else {
-    let rest = $.tail;
-    let zip2 = $.head[1];
-    let $1 = nav2.now;
-    let id = $1[0];
-    let new$8 = new Node("", toList([]));
-    let now = [hash(new$8), new$8];
-    let kids = flatten(
-      toList([zip2.before, toList([id, hash(new$8)]), zip2.after])
-    );
-    let parent = new Node(zip2.tag, kids);
-    let before = flatten(toList([zip2.before, toList([id])]));
-    let zip$1 = new Zip(zip2.tag, before, zip2.after);
-    let history = prepend([hash(parent), zip$1], rest);
-    let nav$1 = new Nav(now, history);
-    return [nav$1, base];
-  }
+function down(nav, base) {
+  return try$(
+    (() => {
+      let _pipe = nav.now.kids;
+      let _pipe$1 = first2(_pipe);
+      return replace_error(_pipe$1, "kids empty");
+    })(),
+    (_use0) => {
+      let first$1 = _use0[0];
+      let rest = _use0[1];
+      return try$(
+        (() => {
+          let _pipe = base.terms;
+          let _pipe$1 = map_get(_pipe, first$1);
+          return replace_error(_pipe$1, "term not found");
+        })(),
+        (node) => {
+          let new$8 = new Zip(nav.now.tag, toList([]), rest);
+          let nav$1 = new Nav(node, prepend(new$8, nav.history));
+          let _pipe = [nav$1, base];
+          return new Ok(_pipe);
+        }
+      );
+    }
+  );
+}
+function left(nav, base) {
+  return try$(
+    (() => {
+      let _pipe = nav.history;
+      let _pipe$1 = first2(_pipe);
+      return replace_error(_pipe$1, "history empty");
+    })(),
+    (_use0) => {
+      let rest = _use0[1];
+      let tag = _use0[0].tag;
+      let before = _use0[0].before;
+      let after = _use0[0].after;
+      return try$(
+        (() => {
+          let _pipe = before;
+          let _pipe$1 = last2(_pipe);
+          return replace_error(_pipe$1, "before empty");
+        })(),
+        (_use02) => {
+          let last$1 = _use02[0];
+          let init2 = _use02[1];
+          let zip2 = new Zip(tag, init2, prepend(hash(nav.now), after));
+          return try$(
+            (() => {
+              let _pipe = base.terms;
+              let _pipe$1 = map_get(_pipe, last$1);
+              return replace_error(_pipe$1, "term not found");
+            })(),
+            (node) => {
+              let nav$1 = new Nav(node, prepend(zip2, rest));
+              let _pipe = [nav$1, base];
+              return new Ok(_pipe);
+            }
+          );
+        }
+      );
+    }
+  );
+}
+function right(nav, base) {
+  return try$(
+    (() => {
+      let _pipe = nav.history;
+      let _pipe$1 = first2(_pipe);
+      return replace_error(_pipe$1, "history empty");
+    })(),
+    (_use0) => {
+      let rest = _use0[1];
+      let tag = _use0[0].tag;
+      let before = _use0[0].before;
+      let after = _use0[0].after;
+      return try$(
+        (() => {
+          let _pipe = after;
+          let _pipe$1 = first2(_pipe);
+          return replace_error(_pipe$1, "after empty");
+        })(),
+        (_use02) => {
+          let first$1 = _use02[0];
+          let tail = _use02[1];
+          let zip2 = new Zip(
+            tag,
+            flatten(toList([before, toList([hash(nav.now)])])),
+            tail
+          );
+          return try$(
+            (() => {
+              let _pipe = base.terms;
+              let _pipe$1 = map_get(_pipe, first$1);
+              return replace_error(_pipe$1, "term not found");
+            })(),
+            (node) => {
+              let nav$1 = new Nav(node, prepend(zip2, rest));
+              let _pipe = [nav$1, base];
+              return new Ok(_pipe);
+            }
+          );
+        }
+      );
+    }
+  );
+}
+function up_insert(nav, base) {
+  let id2 = hash(nav.now);
+  let _block;
+  let _pipe = base.terms;
+  _block = insert(_pipe, id2, nav.now);
+  let terms = _block;
+  let _block$1;
+  let _record = base;
+  _block$1 = new Base(terms, _record.names);
+  let base$1 = _block$1;
+  let _block$2;
+  let _record$1 = nav;
+  _block$2 = new Nav(new Node("", toList([id2])), _record$1.history);
+  let nav$1 = _block$2;
+  let _pipe$1 = [nav$1, base$1];
+  return new Ok(_pipe$1);
+}
+function down_insert(nav, base) {
+  let zip2 = new Zip(nav.now.tag, nav.now.kids, toList([]));
+  let nav$1 = new Nav(new Node("", toList([])), prepend(zip2, nav.history));
+  let _pipe = [nav$1, base];
+  return new Ok(_pipe);
+}
+function left_insert(nav, base) {
+  return try$(
+    (() => {
+      let _pipe = nav.history;
+      let _pipe$1 = first2(_pipe);
+      return replace_error(_pipe$1, "history empty");
+    })(),
+    (_use0) => {
+      let zip2 = _use0[0];
+      let rest = _use0[1];
+      let id2 = hash(nav.now);
+      let _block;
+      let _pipe = base.terms;
+      _block = insert(_pipe, id2, nav.now);
+      let terms = _block;
+      let _block$1;
+      let _record = base;
+      _block$1 = new Base(terms, _record.names);
+      let base$1 = _block$1;
+      let _block$2;
+      let _pipe$1 = zip2.after;
+      _block$2 = prepend2(_pipe$1, id2);
+      let after = _block$2;
+      let zip$1 = new Zip(zip2.tag, zip2.before, after);
+      let nav$1 = new Nav(new Node("", toList([])), prepend(zip$1, rest));
+      let _pipe$2 = [nav$1, base$1];
+      return new Ok(_pipe$2);
+    }
+  );
+}
+function right_insert(nav, base) {
+  return try$(
+    (() => {
+      let _pipe = nav.history;
+      let _pipe$1 = first2(_pipe);
+      return replace_error(_pipe$1, "history empty");
+    })(),
+    (_use0) => {
+      let zip2 = _use0[0];
+      let rest = _use0[1];
+      let id2 = hash(nav.now);
+      let _block;
+      let _pipe = base.terms;
+      _block = insert(_pipe, id2, nav.now);
+      let terms = _block;
+      let _block$1;
+      let _record = base;
+      _block$1 = new Base(terms, _record.names);
+      let base$1 = _block$1;
+      let before = flatten(toList([zip2.before, toList([id2])]));
+      let zip$1 = new Zip(zip2.tag, before, zip2.after);
+      let nav$1 = new Nav(new Node("", toList([])), prepend(zip$1, rest));
+      let _pipe$1 = [nav$1, base$1];
+      return new Ok(_pipe$1);
+    }
+  );
+}
+function up_delete(nav) {
+  return try$(
+    (() => {
+      let _pipe = nav.history;
+      let _pipe$1 = first2(_pipe);
+      return replace_error(_pipe$1, "history empty");
+    })(),
+    (_use0) => {
+      let zip2 = _use0[0];
+      let rest = _use0[1];
+      let kids = flatten(toList([zip2.before, zip2.after]));
+      let _pipe = new Nav(new Node(zip2.tag, kids), rest);
+      return new Ok(_pipe);
+    }
+  );
+}
+function down_delete(nav) {
+  return try$(
+    (() => {
+      let _pipe = nav.now.kids;
+      let _pipe$1 = last2(_pipe);
+      return replace_error(_pipe$1, "kids empty");
+    })(),
+    (_use0) => {
+      let init2 = _use0[1];
+      let _block;
+      let _record = nav.now;
+      _block = new Node(_record.tag, init2);
+      let now = _block;
+      let _block$1;
+      let _record$1 = nav;
+      _block$1 = new Nav(now, _record$1.history);
+      let _pipe = _block$1;
+      return new Ok(_pipe);
+    }
+  );
+}
+function left_delete(nav) {
+  return try$(
+    (() => {
+      let _pipe = nav.history;
+      let _pipe$1 = first2(_pipe);
+      return replace_error(_pipe$1, "history empty");
+    })(),
+    (_use0) => {
+      let zip2 = _use0[0];
+      let rest = _use0[1];
+      return try$(
+        (() => {
+          let _pipe = zip2.before;
+          let _pipe$1 = last2(_pipe);
+          return replace_error(_pipe$1, "before empty");
+        })(),
+        (_use02) => {
+          let init2 = _use02[1];
+          let _block;
+          let _record = zip2;
+          _block = new Zip(_record.tag, init2, _record.after);
+          let zip$1 = _block;
+          let _block$1;
+          let _record$1 = nav;
+          _block$1 = new Nav(_record$1.now, prepend(zip$1, rest));
+          let _pipe = _block$1;
+          return new Ok(_pipe);
+        }
+      );
+    }
+  );
+}
+function right_delete(nav) {
+  return try$(
+    (() => {
+      let _pipe = nav.history;
+      let _pipe$1 = first2(_pipe);
+      return replace_error(_pipe$1, "history empty");
+    })(),
+    (_use0) => {
+      let zip2 = _use0[0];
+      let rest = _use0[1];
+      return try$(
+        (() => {
+          let _pipe = zip2.after;
+          let _pipe$1 = first2(_pipe);
+          return replace_error(_pipe$1, "before empty");
+        })(),
+        (_use02) => {
+          let tail = _use02[1];
+          let _block;
+          let _record = zip2;
+          _block = new Zip(_record.tag, _record.before, tail);
+          let zip$1 = _block;
+          let _block$1;
+          let _record$1 = nav;
+          _block$1 = new Nav(_record$1.now, prepend(zip$1, rest));
+          let _pipe = _block$1;
+          return new Ok(_pipe);
+        }
+      );
+    }
+  );
 }
 
 // build/dev/javascript/editor/keyboard.js
 function subscribeKeydown(send2) {
-  function handler(event4) {
-    send2(event4.key);
+  function handler(event2) {
+    send2(event2.key);
   }
   window.addEventListener("keydown", handler);
   return function() {
@@ -5444,8 +5661,8 @@ function subscribeKeydown(send2) {
   };
 }
 function subscribeKeyup(send2) {
-  function handler(event4) {
-    send2(event4.key);
+  function handler(event2) {
+    send2(event2.key);
   }
   window.addEventListener("keyup", handler);
   return function() {
@@ -5456,9 +5673,9 @@ function subscribeKeyup(send2) {
 // build/dev/javascript/editor/run.mjs
 var FILEPATH = "src/run.gleam";
 var Id = class extends CustomType {
-  constructor(id) {
+  constructor($0) {
     super();
-    this.id = id;
+    this[0] = $0;
   }
 };
 var Do = class extends CustomType {
@@ -5468,77 +5685,297 @@ var Do = class extends CustomType {
     this.args = args;
   }
 };
-var With = class extends CustomType {
-  constructor(id, continue$) {
+var DoR = class extends CustomType {
+  constructor(arg, f, args) {
     super();
-    this.id = id;
+    this.arg = arg;
+    this.f = f;
+    this.args = args;
+  }
+};
+var With = class extends CustomType {
+  constructor(id2, continue$) {
+    super();
+    this.id = id2;
     this.continue = continue$;
   }
 };
-var Data = class extends CustomType {
+var Pair = class extends CustomType {
+  constructor(a, b) {
+    super();
+    this.a = a;
+    this.b = b;
+  }
+};
+var If = class extends CustomType {
+  constructor(cases) {
+    super();
+    this.cases = cases;
+  }
+};
+var Try = class extends CustomType {
+  constructor(id2, cases, continue$) {
+    super();
+    this.id = id2;
+    this.cases = cases;
+    this.continue = continue$;
+  }
+};
+var Text2 = class extends CustomType {
   constructor($0) {
     super();
     this[0] = $0;
   }
 };
 var Unknown = class extends CustomType {
-  constructor($0) {
+  constructor($0, $1) {
     super();
     this[0] = $0;
+    this[1] = $1;
   }
 };
-function decode2(node) {
-  let $ = node.tag;
-  let $1 = node.kids;
-  if ($1 instanceof Empty) {
-    let x = $;
-    return new Data(x);
-  } else if ($ === "id") {
-    let $2 = $1.tail;
-    if ($2 instanceof Empty) {
-      let id = $1.head;
-      return new Id(id);
-    } else {
-      return new Unknown(node);
-    }
-  } else if ($ === "do") {
-    let f = $1.head;
-    let args = $1.tail;
+function decode_node(tag, kids) {
+  if (kids instanceof Empty) {
+    let id$1 = tag;
+    return new Id(id$1);
+  } else if (tag === ".") {
+    let f = kids.head;
+    let args = kids.tail;
     return new Do(f, args);
-  } else if ($ === "with") {
+  } else if (tag === ">") {
+    let $ = kids.tail;
+    if ($ instanceof Empty) {
+      return new Unknown(tag, kids);
+    } else {
+      let arg = kids.head;
+      let f = $.head;
+      let args = $.tail;
+      return new DoR(arg, f, args);
+    }
+  } else if (tag === ",") {
+    let $ = kids.tail;
+    if ($ instanceof Empty) {
+      return new Unknown(tag, kids);
+    } else {
+      let $1 = $.tail;
+      if ($1 instanceof Empty) {
+        let a = kids.head;
+        let b = $.head;
+        return new Pair(a, b);
+      } else {
+        return new Unknown(tag, kids);
+      }
+    }
+  } else if (tag === "if") {
+    return new If(kids);
+  } else if (tag === "try") {
+    let id$1 = kids.head;
+    let not_id = kids.tail;
     let _block;
-    let _pipe = node.kids;
-    _block = length(_pipe);
-    let n = _block;
-    let _block$1;
-    let _pipe$1 = node.kids;
-    _block$1 = split(_pipe$1, n - 1);
-    let $2 = _block$1;
-    if ($2[1] instanceof Empty || $2[1].tail instanceof NonEmpty) {
+    let _pipe = not_id;
+    _block = last2(_pipe);
+    let $ = _block;
+    if (!($ instanceof Ok)) {
       throw makeError(
         "let_assert",
         FILEPATH,
         "run",
-        23,
-        "decode",
+        64,
+        "decode_node",
         "Pattern match failed, no pattern matched the value.",
-        { value: $2, start: 473, end: 535, pattern_start: 484, pattern_end: 502 }
+        {
+          value: $,
+          start: 1172,
+          end: 1227,
+          pattern_start: 1183,
+          pattern_end: 1205
+        }
       );
     }
-    let ids = $2[0];
-    let continue$ = $2[1].head;
+    let continue$ = $[0][0];
+    let cases = $[0][1];
+    return new Try(id$1, cases, continue$);
+  } else if (tag === "\\") {
+    let _block;
+    let _pipe = kids;
+    _block = last2(_pipe);
+    let $ = _block;
+    if (!($ instanceof Ok)) {
+      throw makeError(
+        "let_assert",
+        FILEPATH,
+        "run",
+        68,
+        "decode_node",
+        "Pattern match failed, no pattern matched the value.",
+        {
+          value: $,
+          start: 1294,
+          end: 1345,
+          pattern_start: 1305,
+          pattern_end: 1325
+        }
+      );
+    }
+    let continue$ = $[0][0];
+    let ids = $[0][1];
     return new With(ids, continue$);
+  } else if (tag === "text") {
+    let $ = kids.tail;
+    if ($ instanceof Empty) {
+      let x = kids.head;
+      return new Text2(x);
+    } else {
+      return new Unknown(tag, kids);
+    }
   } else {
-    return new Unknown(node);
+    return new Unknown(tag, kids);
   }
 }
-function data(x) {
+function decode2(node) {
+  return decode_node(node.tag, node.kids);
+}
+function encode(element4) {
+  if (element4 instanceof Id) {
+    let id$1 = element4[0];
+    return new Node(id$1, toList([]));
+  } else if (element4 instanceof Do) {
+    let f = element4.f;
+    let args = element4.args;
+    return new Node(
+      ".",
+      (() => {
+        let _pipe = args;
+        return prepend2(_pipe, f);
+      })()
+    );
+  } else if (element4 instanceof DoR) {
+    let arg = element4.arg;
+    let f = element4.f;
+    let args = element4.args;
+    return new Node(
+      ">",
+      (() => {
+        let _pipe = args;
+        let _pipe$1 = prepend2(_pipe, f);
+        return prepend2(_pipe$1, arg);
+      })()
+    );
+  } else if (element4 instanceof With) {
+    let ids = element4.id;
+    let continue$ = element4.continue;
+    return new Node("\\", flatten(toList([ids, toList([continue$])])));
+  } else if (element4 instanceof Pair) {
+    let a = element4.a;
+    let b = element4.b;
+    return new Node(",", toList([a, b]));
+  } else if (element4 instanceof If) {
+    let cases = element4.cases;
+    return new Node("if", cases);
+  } else if (element4 instanceof Try) {
+    let id$1 = element4.id;
+    let cases = element4.cases;
+    let continue$ = element4.continue;
+    return new Node(
+      "try",
+      flatten(toList([toList([id$1]), cases, toList([continue$])]))
+    );
+  } else if (element4 instanceof Text2) {
+    let x = element4[0];
+    return new Node("text", toList([x]));
+  } else {
+    let tag$1 = element4[0];
+    let kids = element4[1];
+    return new Node(tag$1, kids);
+  }
+}
+function fold_base(xs, f, base, ctx) {
+  let step = (acc, x) => {
+    let xs$1 = acc[0];
+    let base$1 = acc[1];
+    return try$(
+      f(x, base$1, ctx),
+      (_use0) => {
+        let x$1 = _use0[0];
+        let base$2 = _use0[1];
+        let _pipe = [
+          (() => {
+            let _pipe2 = xs$1;
+            return prepend2(_pipe2, x$1);
+          })(),
+          base$2
+        ];
+        return new Ok(_pipe);
+      }
+    );
+  };
+  return try$(
+    (() => {
+      let _pipe = xs;
+      return try_fold(_pipe, [toList([]), base], step);
+    })(),
+    (_use0) => {
+      let xs$1 = _use0[0];
+      let base$1 = _use0[1];
+      let _pipe = [
+        (() => {
+          let _pipe2 = xs$1;
+          return reverse(_pipe2);
+        })(),
+        base$1
+      ];
+      return new Ok(_pipe);
+    }
+  );
+}
+function default_ctx() {
+  let xs = toList([
+    [
+      "no",
+      (() => {
+        let _pipe = new Id("0");
+        return encode(_pipe);
+      })()
+    ],
+    [
+      "ok",
+      (() => {
+        let _pipe = new Id("1");
+        return encode(_pipe);
+      })()
+    ]
+  ]);
+  return from_list(xs);
+}
+function id(x) {
   let $ = decode2(x);
-  if ($ instanceof Data) {
+  if ($ instanceof Id) {
     let x$1 = $[0];
     return new Ok(x$1);
   } else {
-    return new Error("data");
+    return new Error("id");
+  }
+}
+function i64(x) {
+  return try$(
+    (() => {
+      let _pipe = x;
+      return id(_pipe);
+    })(),
+    (x2) => {
+      let _pipe = parse_int(x2);
+      return replace_error(_pipe, "i64");
+    }
+  );
+}
+function pair(x) {
+  let $ = decode2(x);
+  if ($ instanceof Pair) {
+    let a = $.a;
+    let b = $.b;
+    return new Ok([a, b]);
+  } else {
+    return new Error("pair");
   }
 }
 function run2(hash2, base, ctx) {
@@ -5546,7 +5983,7 @@ function run2(hash2, base, ctx) {
     (() => {
       let _pipe = base.terms;
       let _pipe$1 = map_get(_pipe, hash2);
-      return replace_error(_pipe$1, "not found hash");
+      return replace_error(_pipe$1, "run: miss: " + hash2);
     })(),
     (node) => {
       return run_node(node, base, ctx);
@@ -5554,133 +5991,647 @@ function run2(hash2, base, ctx) {
   );
 }
 function run_node(node, base, ctx) {
-  let $ = decode2(node);
-  if ($ instanceof Id) {
-    let id = $.id;
-    return try$(
-      (() => {
-        let _pipe = id;
-        let _pipe$1 = run2(_pipe, base, ctx);
-        return try$(_pipe$1, data);
-      })(),
-      (id2) => {
+  return try$(
+    (() => {
+      let $ = decode2(node);
+      if ($ instanceof Id) {
+        let id$1 = $[0];
+        let _block;
         let _pipe = ctx;
-        let _pipe$1 = map_get(_pipe, id2);
-        return replace_error(_pipe$1, "ctx");
-      }
-    );
-  } else if ($ instanceof Do) {
-    let f = $.f;
-    let args = $.args;
-    return try$(
-      (() => {
-        let _pipe = f;
-        return run2(_pipe, base, ctx);
-      })(),
-      (f2) => {
+        let _pipe$1 = map_get(_pipe, id$1);
+        _block = unwrap(_pipe$1, node);
+        let node$1 = _block;
+        let _pipe$2 = [node$1, base];
+        return new Ok(_pipe$2);
+      } else if ($ instanceof Do) {
+        let f = $.f;
+        let args = $.args;
         return try$(
           (() => {
-            let _pipe = args;
-            return try_map(
-              _pipe,
-              (_capture) => {
-                return run2(_capture, base, ctx);
+            let _pipe = f;
+            return run2(_pipe, base, ctx);
+          })(),
+          (_use0) => {
+            let f$1 = _use0[0];
+            let base$1 = _use0[1];
+            return try$(
+              (() => {
+                let _pipe = args;
+                return fold_base(_pipe, run2, base$1, ctx);
+              })(),
+              (_use02) => {
+                let args$1 = _use02[0];
+                let base$2 = _use02[1];
+                return run_reduce(f$1, args$1, base$2, ctx);
               }
             );
-          })(),
-          (args2) => {
-            return run_reduce(f2, args2, base, ctx);
           }
         );
+      } else if ($ instanceof DoR) {
+        let arg = $.arg;
+        let f = $.f;
+        let args = $.args;
+        return try$(
+          (() => {
+            let _pipe = f;
+            return run2(_pipe, base, ctx);
+          })(),
+          (_use0) => {
+            let f$1 = _use0[0];
+            let base$1 = _use0[1];
+            return try$(
+              (() => {
+                let _pipe = args;
+                let _pipe$1 = prepend2(_pipe, arg);
+                return fold_base(_pipe$1, run2, base$1, ctx);
+              })(),
+              (_use02) => {
+                let args$1 = _use02[0];
+                let base$2 = _use02[1];
+                return run_reduce(f$1, args$1, base$2, ctx);
+              }
+            );
+          }
+        );
+      } else if ($ instanceof With) {
+        let ids = $.id;
+        let continue$ = $.continue;
+        return try$(
+          (() => {
+            let _pipe = ids;
+            return fold_base(_pipe, run2, base, ctx);
+          })(),
+          (_use0) => {
+            let ids$1 = _use0[0];
+            let base$1 = _use0[1];
+            return try$(
+              (() => {
+                let _pipe = ids$1;
+                return try_map(_pipe, id);
+              })(),
+              (ids2) => {
+                let _block;
+                let _pipe = ctx;
+                _block = drop(_pipe, ids2);
+                let ctx$1 = _block;
+                return try$(
+                  (() => {
+                    let _pipe$1 = continue$;
+                    return run2(_pipe$1, base$1, ctx$1);
+                  })(),
+                  (_use02) => {
+                    let continue$1 = _use02[0];
+                    let base$2 = _use02[1];
+                    let _block$1;
+                    let _pipe$1 = new With(ids2, hash(continue$1));
+                    _block$1 = encode(_pipe$1);
+                    let node$1 = _block$1;
+                    let _pipe$2 = [node$1, base$2];
+                    return new Ok(_pipe$2);
+                  }
+                );
+              }
+            );
+          }
+        );
+      } else if ($ instanceof Pair) {
+        let a = $.a;
+        let b = $.b;
+        return try$(
+          (() => {
+            let _pipe = a;
+            return run2(_pipe, base, ctx);
+          })(),
+          (_use0) => {
+            let a$1 = _use0[0];
+            let base$1 = _use0[1];
+            return try$(
+              (() => {
+                let _pipe = b;
+                return run2(_pipe, base$1, ctx);
+              })(),
+              (_use02) => {
+                let b$1 = _use02[0];
+                let base$2 = _use02[1];
+                let _block;
+                let _pipe = new Pair(hash(a$1), hash(b$1));
+                _block = encode(_pipe);
+                let node$1 = _block;
+                let _pipe$1 = [node$1, base$2];
+                return new Ok(_pipe$1);
+              }
+            );
+          }
+        );
+      } else if ($ instanceof If) {
+        let cases = $.cases;
+        return try$(
+          (() => {
+            let _pipe = cases;
+            return fold_base(_pipe, run2, base, ctx);
+          })(),
+          (_use0) => {
+            let cases$1 = _use0[0];
+            let base$1 = _use0[1];
+            let _block;
+            let _pipe = new If(
+              (() => {
+                let _pipe2 = cases$1;
+                return map(_pipe2, hash);
+              })()
+            );
+            _block = encode(_pipe);
+            let node$1 = _block;
+            let _pipe$1 = [node$1, base$1];
+            return new Ok(_pipe$1);
+          }
+        );
+      } else if ($ instanceof Try) {
+        let id$1 = $.id;
+        let cases = $.cases;
+        let continue$ = $.continue;
+        return try$(
+          run2(id$1, base, ctx),
+          (_use0) => {
+            let id$2 = _use0[0];
+            let base$1 = _use0[1];
+            return try$(
+              (() => {
+                let _pipe = cases;
+                return fold_base(_pipe, run2, base$1, ctx);
+              })(),
+              (_use02) => {
+                let cases$1 = _use02[0];
+                let base$2 = _use02[1];
+                return try$(
+                  run2(continue$, base$2, ctx),
+                  (_use03) => {
+                    let continue$1 = _use03[0];
+                    let base$3 = _use03[1];
+                    let _block;
+                    let _pipe = new Try(
+                      (() => {
+                        let _pipe2 = id$2;
+                        return hash(_pipe2);
+                      })(),
+                      (() => {
+                        let _pipe2 = cases$1;
+                        return map(_pipe2, hash);
+                      })(),
+                      (() => {
+                        let _pipe2 = continue$1;
+                        return hash(_pipe2);
+                      })()
+                    );
+                    _block = encode(_pipe);
+                    let node$1 = _block;
+                    let _pipe$1 = [node$1, base$3];
+                    return new Ok(_pipe$1);
+                  }
+                );
+              }
+            );
+          }
+        );
+      } else if ($ instanceof Text2) {
+        let x = $[0];
+        return try$(
+          (() => {
+            let _pipe = x;
+            return run2(_pipe, base, ctx);
+          })(),
+          (_use0) => {
+            let x$1 = _use0[0];
+            let base$1 = _use0[1];
+            return try$(
+              (() => {
+                let _pipe = x$1;
+                return id(_pipe);
+              })(),
+              (x2) => {
+                let _block;
+                let _pipe = new Text2(x2);
+                _block = encode(_pipe);
+                let node$1 = _block;
+                let _pipe$1 = [node$1, base$1];
+                return new Ok(_pipe$1);
+              }
+            );
+          }
+        );
+      } else {
+        return new Error("unknown");
       }
-    );
-  } else if ($ instanceof Unknown) {
-    let node$1 = $[0];
-    return new Error("invalid");
-  } else {
-    return new Ok(node);
-  }
+    })(),
+    (_use0) => {
+      let node$1 = _use0[0];
+      let base$1 = _use0[1];
+      let _block;
+      let _pipe = base$1.terms;
+      _block = insert(_pipe, hash(node$1), node$1);
+      let terms = _block;
+      let _block$1;
+      let _record = base$1;
+      _block$1 = new Base(terms, _record.names);
+      let base$2 = _block$1;
+      let _pipe$1 = [node$1, base$2];
+      return new Ok(_pipe$1);
+    }
+  );
 }
 function run_reduce(f, xs, base, ctx) {
   let $ = decode2(f);
-  if ($ instanceof With) {
-    let ids = $.id;
-    let continue$ = $.continue;
-    return try$(
-      (() => {
-        let _pipe = ids;
-        return try_map(
-          _pipe,
-          (_capture) => {
-            return run2(_capture, base, ctx);
-          }
-        );
-      })(),
-      (ids2) => {
-        return try$(
-          (() => {
-            let _pipe = ids2;
-            return try_map(_pipe, data);
-          })(),
-          (ids3) => {
-            let _block;
-            let _pipe = zip(ids3, xs);
-            _block = fold(
-              _pipe,
-              ctx,
-              (ctx2, pair) => {
-                let id = pair[0];
-                let x = pair[1];
-                let _pipe$1 = ctx2;
-                return insert(_pipe$1, id, x);
-              }
-            );
-            let new_ctx = _block;
-            return run2(continue$, base, new_ctx);
-          }
-        );
-      }
-    );
-  } else if ($ instanceof Data) {
+  if ($ instanceof Id) {
     let $1 = $[0];
     if ($1 === "+") {
       if (xs instanceof Empty) {
-        return new Error("reduce");
+        let _block;
+        let _pipe = new Do(
+          (() => {
+            let _pipe2 = f;
+            return hash(_pipe2);
+          })(),
+          (() => {
+            let _pipe2 = xs;
+            return map(_pipe2, hash);
+          })()
+        );
+        _block = encode(_pipe);
+        let node = _block;
+        let _pipe$1 = [node, base];
+        return new Ok(_pipe$1);
       } else {
         let $2 = xs.tail;
         if ($2 instanceof Empty) {
-          return new Error("reduce");
+          let _block;
+          let _pipe = new Do(
+            (() => {
+              let _pipe2 = f;
+              return hash(_pipe2);
+            })(),
+            (() => {
+              let _pipe2 = xs;
+              return map(_pipe2, hash);
+            })()
+          );
+          _block = encode(_pipe);
+          let node = _block;
+          let _pipe$1 = [node, base];
+          return new Ok(_pipe$1);
         } else {
           let $3 = $2.tail;
           if ($3 instanceof Empty) {
             let a = xs.head;
             let b = $2.head;
             return try$(
-              (() => {
-                let _pipe = run_node(a, base, ctx);
-                return try$(_pipe, data);
-              })(),
+              i64(a),
               (a2) => {
                 return try$(
-                  (() => {
-                    let _pipe = run_node(b, base, ctx);
-                    return try$(_pipe, data);
-                  })(),
+                  i64(b),
                   (b2) => {
+                    let _block;
+                    let _pipe = new Id(to_string(a2 + b2));
+                    _block = encode(_pipe);
+                    let node = _block;
+                    let _pipe$1 = [node, base];
+                    return new Ok(_pipe$1);
+                  }
+                );
+              }
+            );
+          } else {
+            let _block;
+            let _pipe = new Do(
+              (() => {
+                let _pipe2 = f;
+                return hash(_pipe2);
+              })(),
+              (() => {
+                let _pipe2 = xs;
+                return map(_pipe2, hash);
+              })()
+            );
+            _block = encode(_pipe);
+            let node = _block;
+            let _pipe$1 = [node, base];
+            return new Ok(_pipe$1);
+          }
+        }
+      }
+    } else if ($1 === "*") {
+      if (xs instanceof Empty) {
+        let _block;
+        let _pipe = new Do(
+          (() => {
+            let _pipe2 = f;
+            return hash(_pipe2);
+          })(),
+          (() => {
+            let _pipe2 = xs;
+            return map(_pipe2, hash);
+          })()
+        );
+        _block = encode(_pipe);
+        let node = _block;
+        let _pipe$1 = [node, base];
+        return new Ok(_pipe$1);
+      } else {
+        let $2 = xs.tail;
+        if ($2 instanceof Empty) {
+          let _block;
+          let _pipe = new Do(
+            (() => {
+              let _pipe2 = f;
+              return hash(_pipe2);
+            })(),
+            (() => {
+              let _pipe2 = xs;
+              return map(_pipe2, hash);
+            })()
+          );
+          _block = encode(_pipe);
+          let node = _block;
+          let _pipe$1 = [node, base];
+          return new Ok(_pipe$1);
+        } else {
+          let $3 = $2.tail;
+          if ($3 instanceof Empty) {
+            let a = xs.head;
+            let b = $2.head;
+            return try$(
+              i64(a),
+              (a2) => {
+                return try$(
+                  i64(b),
+                  (b2) => {
+                    let _block;
+                    let _pipe = new Id(to_string(a2 * b2));
+                    _block = encode(_pipe);
+                    let node = _block;
+                    let _pipe$1 = [node, base];
+                    return new Ok(_pipe$1);
+                  }
+                );
+              }
+            );
+          } else {
+            let _block;
+            let _pipe = new Do(
+              (() => {
+                let _pipe2 = f;
+                return hash(_pipe2);
+              })(),
+              (() => {
+                let _pipe2 = xs;
+                return map(_pipe2, hash);
+              })()
+            );
+            _block = encode(_pipe);
+            let node = _block;
+            let _pipe$1 = [node, base];
+            return new Ok(_pipe$1);
+          }
+        }
+      }
+    } else if ($1 === "no") {
+      if (xs instanceof Empty) {
+        let _block;
+        let _pipe = new Do(
+          (() => {
+            let _pipe2 = f;
+            return hash(_pipe2);
+          })(),
+          (() => {
+            let _pipe2 = xs;
+            return map(_pipe2, hash);
+          })()
+        );
+        _block = encode(_pipe);
+        let node = _block;
+        let _pipe$1 = [node, base];
+        return new Ok(_pipe$1);
+      } else {
+        let $2 = xs.tail;
+        if ($2 instanceof Empty) {
+          let x = xs.head;
+          let _block;
+          let _pipe = new Id("0");
+          _block = encode(_pipe);
+          let zero = _block;
+          let _block$1;
+          let _pipe$1 = base.terms;
+          _block$1 = insert(_pipe$1, hash(zero), zero);
+          let terms = _block$1;
+          let _block$2;
+          let _record = base;
+          _block$2 = new Base(terms, _record.names);
+          let base$1 = _block$2;
+          let _block$3;
+          let _pipe$2 = new Pair(hash(zero), hash(x));
+          _block$3 = encode(_pipe$2);
+          let node = _block$3;
+          let _pipe$3 = [node, base$1];
+          return new Ok(_pipe$3);
+        } else {
+          let _block;
+          let _pipe = new Do(
+            (() => {
+              let _pipe2 = f;
+              return hash(_pipe2);
+            })(),
+            (() => {
+              let _pipe2 = xs;
+              return map(_pipe2, hash);
+            })()
+          );
+          _block = encode(_pipe);
+          let node = _block;
+          let _pipe$1 = [node, base];
+          return new Ok(_pipe$1);
+        }
+      }
+    } else if ($1 === "ok") {
+      if (xs instanceof Empty) {
+        let _block;
+        let _pipe = new Do(
+          (() => {
+            let _pipe2 = f;
+            return hash(_pipe2);
+          })(),
+          (() => {
+            let _pipe2 = xs;
+            return map(_pipe2, hash);
+          })()
+        );
+        _block = encode(_pipe);
+        let node = _block;
+        let _pipe$1 = [node, base];
+        return new Ok(_pipe$1);
+      } else {
+        let $2 = xs.tail;
+        if ($2 instanceof Empty) {
+          let x = xs.head;
+          let _block;
+          let _pipe = new Id("1");
+          _block = encode(_pipe);
+          let one = _block;
+          let _block$1;
+          let _pipe$1 = base.terms;
+          _block$1 = insert(_pipe$1, hash(one), one);
+          let terms = _block$1;
+          let _block$2;
+          let _record = base;
+          _block$2 = new Base(terms, _record.names);
+          let base$1 = _block$2;
+          let _block$3;
+          let _pipe$2 = new Pair(hash(one), hash(x));
+          _block$3 = encode(_pipe$2);
+          let node = _block$3;
+          let _pipe$3 = [node, base$1];
+          return new Ok(_pipe$3);
+        } else {
+          let _block;
+          let _pipe = new Do(
+            (() => {
+              let _pipe2 = f;
+              return hash(_pipe2);
+            })(),
+            (() => {
+              let _pipe2 = xs;
+              return map(_pipe2, hash);
+            })()
+          );
+          _block = encode(_pipe);
+          let node = _block;
+          let _pipe$1 = [node, base];
+          return new Ok(_pipe$1);
+        }
+      }
+    } else {
+      let _block;
+      let _pipe = new Do(
+        (() => {
+          let _pipe2 = f;
+          return hash(_pipe2);
+        })(),
+        (() => {
+          let _pipe2 = xs;
+          return map(_pipe2, hash);
+        })()
+      );
+      _block = encode(_pipe);
+      let node = _block;
+      let _pipe$1 = [node, base];
+      return new Ok(_pipe$1);
+    }
+  } else if ($ instanceof With) {
+    let ids = $.id;
+    let continue$ = $.continue;
+    return try$(
+      (() => {
+        let _pipe = ids;
+        return fold_base(_pipe, run2, base, ctx);
+      })(),
+      (_use0) => {
+        let ids$1 = _use0[0];
+        let base$1 = _use0[1];
+        return try$(
+          (() => {
+            let _pipe = ids$1;
+            return try_map(_pipe, id);
+          })(),
+          (ids2) => {
+            let _block;
+            let _pipe = zip(ids2, xs);
+            _block = fold(
+              _pipe,
+              ctx,
+              (ctx2, pair2) => {
+                let id$1 = pair2[0];
+                let x = pair2[1];
+                let _pipe$1 = ctx2;
+                return insert(_pipe$1, id$1, x);
+              }
+            );
+            let new_ctx = _block;
+            return run2(continue$, base$1, new_ctx);
+          }
+        );
+      }
+    );
+  } else if ($ instanceof If) {
+    if (xs instanceof Empty) {
+      let _block;
+      let _pipe = new Do(
+        (() => {
+          let _pipe2 = f;
+          return hash(_pipe2);
+        })(),
+        (() => {
+          let _pipe2 = xs;
+          return map(_pipe2, hash);
+        })()
+      );
+      _block = encode(_pipe);
+      let node = _block;
+      let _pipe$1 = [node, base];
+      return new Ok(_pipe$1);
+    } else {
+      let $1 = xs.tail;
+      if ($1 instanceof Empty) {
+        let cases = $.cases;
+        let x = xs.head;
+        return try$(
+          (() => {
+            let _pipe = cases;
+            return fold_base(_pipe, run2, base, ctx);
+          })(),
+          (_use0) => {
+            let cases$1 = _use0[0];
+            let base$1 = _use0[1];
+            return try$(
+              (() => {
+                let _pipe = cases$1;
+                return try_map(_pipe, pair);
+              })(),
+              (cases2) => {
+                return try$(
+                  run_node(x, base$1, ctx),
+                  (_use02) => {
+                    let x$1 = _use02[0];
+                    let base$2 = _use02[1];
                     return try$(
-                      (() => {
-                        let _pipe = parse_int(a2);
-                        return replace_error(_pipe, "a");
-                      })(),
-                      (a3) => {
+                      pair(x$1),
+                      (_use03) => {
+                        let tag$1 = _use03[0];
+                        let value = _use03[1];
                         return try$(
                           (() => {
-                            let _pipe = parse_int(b2);
-                            return replace_error(_pipe, "b");
+                            let _pipe = cases2;
+                            let _pipe$1 = key_find(_pipe, tag$1);
+                            return replace_error(_pipe$1, "case");
                           })(),
-                          (b3) => {
-                            let c = to_string(a3 + b3);
-                            return new Ok(new Node(c, toList([])));
+                          (f2) => {
+                            return try$(
+                              run2(f2, base$2, ctx),
+                              (_use04) => {
+                                let f$1 = _use04[0];
+                                let base$3 = _use04[1];
+                                return try$(
+                                  run2(value, base$3, ctx),
+                                  (_use05) => {
+                                    let value$1 = _use05[0];
+                                    let base$4 = _use05[1];
+                                    return run_reduce(
+                                      f$1,
+                                      toList([value$1]),
+                                      base$4,
+                                      ctx
+                                    );
+                                  }
+                                );
+                              }
+                            );
                           }
                         );
                       }
@@ -5689,30 +6640,790 @@ function run_reduce(f, xs, base, ctx) {
                 );
               }
             );
-          } else {
-            return new Error("reduce");
           }
-        }
+        );
+      } else {
+        let _block;
+        let _pipe = new Do(
+          (() => {
+            let _pipe2 = f;
+            return hash(_pipe2);
+          })(),
+          (() => {
+            let _pipe2 = xs;
+            return map(_pipe2, hash);
+          })()
+        );
+        _block = encode(_pipe);
+        let node = _block;
+        let _pipe$1 = [node, base];
+        return new Ok(_pipe$1);
       }
+    }
+  } else if ($ instanceof Try) {
+    if (xs instanceof Empty) {
+      let _block;
+      let _pipe = new Do(
+        (() => {
+          let _pipe2 = f;
+          return hash(_pipe2);
+        })(),
+        (() => {
+          let _pipe2 = xs;
+          return map(_pipe2, hash);
+        })()
+      );
+      _block = encode(_pipe);
+      let node = _block;
+      let _pipe$1 = [node, base];
+      return new Ok(_pipe$1);
     } else {
-      return new Error("reduce");
+      let $1 = xs.tail;
+      if ($1 instanceof Empty) {
+        let id$1 = $.id;
+        let cases = $.cases;
+        let continue$ = $.continue;
+        let x = xs.head;
+        return try$(
+          (() => {
+            let _pipe = cases;
+            return fold_base(_pipe, run2, base, ctx);
+          })(),
+          (_use0) => {
+            let cases$1 = _use0[0];
+            let base$1 = _use0[1];
+            return try$(
+              (() => {
+                let _pipe = cases$1;
+                return try_map(_pipe, pair);
+              })(),
+              (cases2) => {
+                return try$(
+                  run_node(x, base$1, ctx),
+                  (_use02) => {
+                    let x$1 = _use02[0];
+                    let base$2 = _use02[1];
+                    return try$(
+                      pair(x$1),
+                      (_use03) => {
+                        let tag$1 = _use03[0];
+                        let value = _use03[1];
+                        let _block;
+                        let $2 = (() => {
+                          let _pipe = cases2;
+                          return key_find(_pipe, tag$1);
+                        })();
+                        if ($2 instanceof Ok) {
+                          let f$1 = $2[0];
+                          _block = run2(f$1, base$2, ctx);
+                        } else {
+                          let _block$1;
+                          let _pipe = new With(toList([id$1]), continue$);
+                          _block$1 = encode(_pipe);
+                          let f$1 = _block$1;
+                          _block = new Ok([f$1, base$2]);
+                        }
+                        let try$2 = _block;
+                        return try$(
+                          try$2,
+                          (_use04) => {
+                            let f$1 = _use04[0];
+                            let base$3 = _use04[1];
+                            return try$(
+                              run2(value, base$3, ctx),
+                              (_use05) => {
+                                let value$1 = _use05[0];
+                                let base$4 = _use05[1];
+                                return run_reduce(
+                                  f$1,
+                                  toList([value$1]),
+                                  base$4,
+                                  ctx
+                                );
+                              }
+                            );
+                          }
+                        );
+                      }
+                    );
+                  }
+                );
+              }
+            );
+          }
+        );
+      } else {
+        let _block;
+        let _pipe = new Do(
+          (() => {
+            let _pipe2 = f;
+            return hash(_pipe2);
+          })(),
+          (() => {
+            let _pipe2 = xs;
+            return map(_pipe2, hash);
+          })()
+        );
+        _block = encode(_pipe);
+        let node = _block;
+        let _pipe$1 = [node, base];
+        return new Ok(_pipe$1);
+      }
     }
   } else {
-    return new Error("reduce");
+    let _block;
+    let _pipe = new Do(
+      (() => {
+        let _pipe2 = f;
+        return hash(_pipe2);
+      })(),
+      (() => {
+        let _pipe2 = xs;
+        return map(_pipe2, hash);
+      })()
+    );
+    _block = encode(_pipe);
+    let node = _block;
+    let _pipe$1 = [node, base];
+    return new Ok(_pipe$1);
   }
+}
+
+// build/dev/javascript/editor/sample.mjs
+function el(el2) {
+  let _block;
+  if (el2 instanceof Id) {
+    let id2 = el2[0];
+    let _pipe = new Id(id2);
+    _block = encode(_pipe);
+  } else if (el2 instanceof Do) {
+    let f = el2.f;
+    let args = el2.args;
+    let _block$1;
+    let _pipe = f;
+    _block$1 = first(_pipe);
+    let f$1 = _block$1;
+    let _block$2;
+    let _pipe$1 = args;
+    _block$2 = map(_pipe$1, first);
+    let args$1 = _block$2;
+    let _pipe$2 = new Do(f$1, args$1);
+    _block = encode(_pipe$2);
+  } else if (el2 instanceof DoR) {
+    let arg = el2.arg;
+    let f = el2.f;
+    let args = el2.args;
+    let _block$1;
+    let _pipe = arg;
+    _block$1 = first(_pipe);
+    let arg$1 = _block$1;
+    let _block$2;
+    let _pipe$1 = f;
+    _block$2 = first(_pipe$1);
+    let f$1 = _block$2;
+    let _block$3;
+    let _pipe$2 = args;
+    _block$3 = map(_pipe$2, first);
+    let args$1 = _block$3;
+    let _pipe$3 = new DoR(arg$1, f$1, args$1);
+    _block = encode(_pipe$3);
+  } else if (el2 instanceof With) {
+    let ids = el2.id;
+    let continue$ = el2.continue;
+    let _block$1;
+    let _pipe = ids;
+    _block$1 = map(_pipe, first);
+    let ids$1 = _block$1;
+    let _block$2;
+    let _pipe$1 = continue$;
+    _block$2 = first(_pipe$1);
+    let continue$1 = _block$2;
+    let _pipe$2 = new With(ids$1, continue$1);
+    _block = encode(_pipe$2);
+  } else if (el2 instanceof Pair) {
+    let a = el2.a;
+    let b = el2.b;
+    let _block$1;
+    let _pipe = a;
+    _block$1 = first(_pipe);
+    let a$1 = _block$1;
+    let _block$2;
+    let _pipe$1 = b;
+    _block$2 = first(_pipe$1);
+    let b$1 = _block$2;
+    let _pipe$2 = new Pair(a$1, b$1);
+    _block = encode(_pipe$2);
+  } else if (el2 instanceof If) {
+    let cases = el2.cases;
+    let _block$1;
+    let _pipe = cases;
+    _block$1 = map(_pipe, first);
+    let cases$1 = _block$1;
+    let _pipe$1 = new If(cases$1);
+    _block = encode(_pipe$1);
+  } else if (el2 instanceof Try) {
+    let id2 = el2.id;
+    let cases = el2.cases;
+    let continue$ = el2.continue;
+    let _block$1;
+    let _pipe = id2;
+    _block$1 = first(_pipe);
+    let id$1 = _block$1;
+    let _block$2;
+    let _pipe$1 = cases;
+    _block$2 = map(_pipe$1, first);
+    let cases$1 = _block$2;
+    let _block$3;
+    let _pipe$2 = continue$;
+    _block$3 = first(_pipe$2);
+    let continue$1 = _block$3;
+    let _pipe$3 = new Try(id$1, cases$1, continue$1);
+    _block = encode(_pipe$3);
+  } else if (el2 instanceof Text2) {
+    let x = el2[0];
+    let _block$1;
+    let _pipe = x;
+    _block$1 = first(_pipe);
+    let x$1 = _block$1;
+    let _pipe$1 = new Text2(x$1);
+    _block = encode(_pipe$1);
+  } else {
+    let tag = el2[0];
+    let kids = el2[1];
+    let _block$1;
+    let _pipe = kids;
+    _block$1 = map(_pipe, first);
+    let kids$1 = _block$1;
+    _block = new Node(tag, kids$1);
+  }
+  let node = _block;
+  return [hash(node), node];
+}
+function new$7(final, terms, names) {
+  let _block;
+  let _pipe = names;
+  _block = map(
+    _pipe,
+    (_capture) => {
+      return map_first(_capture, first);
+    }
+  );
+  let names$1 = _block;
+  let base = new Base(from_list(terms), from_list(names$1));
+  return [base, final];
+}
+function default_base() {
+  let _block;
+  let _pipe = new Id("0");
+  _block = el(_pipe);
+  let zero = _block;
+  let _block$1;
+  let _pipe$1 = new Id("1");
+  _block$1 = el(_pipe$1);
+  let one = _block$1;
+  let _block$2;
+  let _pipe$2 = new Id("x");
+  _block$2 = el(_pipe$2);
+  let x = _block$2;
+  let _block$3;
+  let _pipe$3 = new Id("tag");
+  _block$3 = el(_pipe$3);
+  let tag = _block$3;
+  let _block$4;
+  let _pipe$4 = new Pair(tag, x);
+  _block$4 = el(_pipe$4);
+  let wrap = _block$4;
+  let _block$5;
+  let _pipe$5 = new With(toList([x]), wrap);
+  _block$5 = el(_pipe$5);
+  let abstract_x = _block$5;
+  let _block$6;
+  let _pipe$6 = new With(toList([tag]), abstract_x);
+  _block$6 = el(_pipe$6);
+  let abstract_tag = _block$6;
+  let terms = toList([zero, one, x, tag, wrap, abstract_x, abstract_tag]);
+  let names = toList([[zero, "no"], [one, "ok"], [abstract_tag, "#"]]);
+  return new$7(abstract_tag, terms, names);
+}
+function not() {
+  let $ = default_base();
+  let default_base$1 = $[0];
+  let tag = $[1];
+  let _block;
+  let _pipe = new Id("no");
+  _block = el(_pipe);
+  let no = _block;
+  let _block$1;
+  let _pipe$1 = new Id("ok");
+  _block$1 = el(_pipe$1);
+  let ok = _block$1;
+  let _block$2;
+  let _pipe$2 = new Do(tag, toList([no]));
+  _block$2 = el(_pipe$2);
+  let tagno = _block$2;
+  let _block$3;
+  let _pipe$3 = new Do(tag, toList([ok]));
+  _block$3 = el(_pipe$3);
+  let tagok = _block$3;
+  let _block$4;
+  let _pipe$4 = new Pair(ok, tagno);
+  _block$4 = el(_pipe$4);
+  let case_ok = _block$4;
+  let _block$5;
+  let _pipe$5 = new Pair(no, tagok);
+  _block$5 = el(_pipe$5);
+  let case_no = _block$5;
+  let _block$6;
+  let _pipe$6 = new If(toList([case_ok, case_no]));
+  _block$6 = el(_pipe$6);
+  let match = _block$6;
+  let terms = toList([no, ok, tagno, tagok, case_ok, case_no, match]);
+  let $1 = new$7(match, terms, toList([]));
+  let base = $1[0];
+  let _block$7;
+  let _pipe$7 = base;
+  _block$7 = migrate(_pipe$7, default_base$1);
+  let base$1 = _block$7;
+  return [base$1, match];
+}
+function not_run() {
+  let $ = not();
+  let not_base = $[0];
+  let not$1 = $[1];
+  let $1 = default_base();
+  let default_base$1 = $1[0];
+  let tag = $1[1];
+  let _block;
+  let _pipe = new Id("ok");
+  _block = el(_pipe);
+  let ok = _block;
+  let _block$1;
+  let _pipe$1 = new Id("69");
+  _block$1 = el(_pipe$1);
+  let magic = _block$1;
+  let _block$2;
+  let _pipe$2 = new Do(tag, toList([ok]));
+  _block$2 = el(_pipe$2);
+  let tagok = _block$2;
+  let _block$3;
+  let _pipe$3 = new DoR(magic, tagok, toList([]));
+  _block$3 = el(_pipe$3);
+  let value = _block$3;
+  let _block$4;
+  let _pipe$4 = new DoR(value, not$1, toList([]));
+  _block$4 = el(_pipe$4);
+  let res = _block$4;
+  let terms = toList([ok, tagok, magic, value, res]);
+  let $2 = new$7(res, terms, toList([]));
+  let run_base = $2[0];
+  let run4 = $2[1];
+  let _block$5;
+  let _pipe$5 = run_base;
+  let _pipe$6 = migrate(_pipe$5, not_base);
+  _block$5 = migrate(_pipe$6, default_base$1);
+  let base = _block$5;
+  return [base, run4];
+}
+
+// build/dev/javascript/editor/view_pre.mjs
+var Text3 = class extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+};
+var Flat = class extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+};
+var Join = class extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+};
+var Parens = class extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+};
+var Brackets = class extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+};
+var Braces = class extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+};
+var Indent = class extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+};
+var Style = class extends CustomType {
+  constructor($0, $1) {
+    super();
+    this[0] = $0;
+    this[1] = $1;
+  }
+};
+function name_attrs() {
+  return toList([class$("text-green-200")]);
+}
+function select_attrs() {
+  return toList([class$("bg-black/50")]);
+}
+function render(loop$r, loop$indent, loop$attrs) {
+  while (true) {
+    let r = loop$r;
+    let indent = loop$indent;
+    let attrs = loop$attrs;
+    if (r instanceof Text3) {
+      let s = r[0];
+      let s$1 = repeat(" ", indent) + s;
+      return guard(
+        is_empty2(attrs),
+        toList([text3(s$1)]),
+        () => {
+          return toList([span(attrs, toList([text3(s$1)]))]);
+        }
+      );
+    } else if (r instanceof Flat) {
+      let rs = r[0];
+      let _pipe = rs;
+      let _pipe$1 = map(
+        _pipe,
+        (_capture) => {
+          return render(_capture, 0, attrs);
+        }
+      );
+      let _pipe$2 = prepend2(_pipe$1, render(new Text3(""), indent, attrs));
+      return flatten(_pipe$2);
+    } else if (r instanceof Join) {
+      let rs = r[0];
+      let r$1 = r[1];
+      let _pipe = rs;
+      let _pipe$1 = intersperse(_pipe, r$1);
+      let _pipe$2 = new Flat(_pipe$1);
+      loop$r = _pipe$2;
+      loop$indent = indent;
+      loop$attrs = attrs;
+    } else if (r instanceof Parens) {
+      let r$1 = r[0];
+      let _pipe = toList([new Text3("("), r$1, new Text3(")")]);
+      let _pipe$1 = new Flat(_pipe);
+      loop$r = _pipe$1;
+      loop$indent = indent;
+      loop$attrs = attrs;
+    } else if (r instanceof Brackets) {
+      let r$1 = r[0];
+      let _pipe = toList([new Text3("["), r$1, new Text3("]")]);
+      let _pipe$1 = new Flat(_pipe);
+      loop$r = _pipe$1;
+      loop$indent = indent;
+      loop$attrs = attrs;
+    } else if (r instanceof Braces) {
+      let r$1 = r[0];
+      let _pipe = toList([new Text3("{"), r$1, new Text3("}")]);
+      let _pipe$1 = new Flat(_pipe);
+      loop$r = _pipe$1;
+      loop$indent = indent;
+      loop$attrs = attrs;
+    } else if (r instanceof Indent) {
+      let r$1 = r[0];
+      let new$8 = r[1];
+      loop$r = r$1;
+      loop$indent = new$8 + indent;
+      loop$attrs = attrs;
+    } else {
+      let r$1 = r[0];
+      let new_attrs = r[1];
+      loop$r = r$1;
+      loop$indent = indent;
+      loop$attrs = (() => {
+        let _pipe = new_attrs;
+        return append(_pipe, attrs);
+      })();
+    }
+  }
+}
+function view_ast(tag, kids, parens, indent) {
+  let _block;
+  let $ = decode_node(tag, kids);
+  if ($ instanceof Id) {
+    let id2 = $[0];
+    _block = new Text3(id2);
+  } else if ($ instanceof Do) {
+    let f = $.f;
+    let args = $.args;
+    let _block$1;
+    let _pipe2 = args;
+    _block$1 = map(_pipe2, (arg) => {
+      return arg(false, 0);
+    });
+    let args$1 = _block$1;
+    let _block$2;
+    let _pipe$1 = args$1;
+    let _pipe$2 = new Join(_pipe$1, new Text3(","));
+    _block$2 = new Parens(_pipe$2);
+    let args$2 = _block$2;
+    let _pipe$3 = toList([f(true, 0), args$2]);
+    _block = new Flat(_pipe$3);
+  } else if ($ instanceof DoR) {
+    let arg = $.arg;
+    let f = $.f;
+    let args = $.args;
+    let args$1 = guard(
+      is_empty2(args),
+      new Text3(""),
+      () => {
+        let _block$12;
+        let _pipe3 = args;
+        _block$12 = map(_pipe3, (arg2) => {
+          return arg2(false, 0);
+        });
+        let args$12 = _block$12;
+        let _pipe$1 = toList([
+          new Text3(""),
+          (() => {
+            let _pipe$12 = args$12;
+            let _pipe$22 = new Flat(_pipe$12);
+            return new Indent(_pipe$22, 4);
+          })(),
+          new Text3("")
+        ]);
+        let _pipe$2 = new Join(_pipe$1, new Text3("\n"));
+        return new Parens(_pipe$2);
+      }
+    );
+    let _block$1;
+    let _pipe2 = toList([arg(false, 0), new Text3(" \u27A4 "), f(true, 0), args$1]);
+    _block$1 = new Flat(_pipe2);
+    let r = _block$1;
+    _block = guard(
+      parens,
+      (() => {
+        let _pipe$1 = toList([new Text3(""), r, new Text3("")]);
+        let _pipe$2 = new Join(_pipe$1, new Text3("\n"));
+        return new Parens(_pipe$2);
+      })(),
+      () => {
+        return r;
+      }
+    );
+  } else if ($ instanceof With) {
+    let ids = $.id;
+    let continue$ = $.continue;
+    let _block$1;
+    let _pipe2 = ids;
+    _block$1 = map(_pipe2, (x) => {
+      return x(false, 0);
+    });
+    let ids$1 = _block$1;
+    let _block$2;
+    let _pipe$1 = ids$1;
+    _block$2 = new Join(_pipe$1, new Text3(" "));
+    let ids$2 = _block$2;
+    _block = guard(
+      parens,
+      (() => {
+        let _block$3;
+        let _pipe$2 = toList([
+          ids$2,
+          new Text3(":\n"),
+          (() => {
+            let _pipe$22 = continue$(false, 0);
+            return new Indent(_pipe$22, indent + 1);
+          })()
+        ]);
+        _block$3 = new Flat(_pipe$2);
+        let r = _block$3;
+        let _pipe$3 = toList([
+          new Text3(""),
+          (() => {
+            let _pipe$32 = r;
+            return new Indent(_pipe$32, indent + 1);
+          })(),
+          new Text3("")
+        ]);
+        let _pipe$4 = new Join(_pipe$3, new Text3("\n"));
+        return new Parens(_pipe$4);
+      })(),
+      () => {
+        let _block$3;
+        let _pipe$2 = toList([ids$2, new Text3(":\n"), continue$(false, indent)]);
+        _block$3 = new Flat(_pipe$2);
+        let r = _block$3;
+        return r;
+      }
+    );
+  } else if ($ instanceof Pair) {
+    let a = $.a;
+    let b = $.b;
+    let _block$1;
+    let _pipe2 = toList([a(true, 0), b(false, 0)]);
+    let _pipe$1 = new Join(_pipe2, new Text3(" "));
+    _block$1 = new Parens(_pipe$1);
+    let ab = _block$1;
+    let _block$2;
+    let _pipe$2 = toList([new Text3(","), ab]);
+    _block$2 = new Flat(_pipe$2);
+    let r = _block$2;
+    _block = r;
+  } else if ($ instanceof If) {
+    let cases = $.cases;
+    let _block$1;
+    let _pipe2 = cases;
+    _block$1 = map(_pipe2, (x) => {
+      return x(true, indent + 1);
+    });
+    let cases$1 = _block$1;
+    let cases$2 = flatten(
+      toList([toList([new Text3("if")]), cases$1, toList([new Text3("")])])
+    );
+    let _block$2;
+    let _pipe$1 = cases$2;
+    _block$2 = new Join(_pipe$1, new Text3("\n"));
+    let r = _block$2;
+    _block = r;
+  } else if ($ instanceof Try) {
+    let id2 = $.id;
+    let cases = $.cases;
+    let continue$ = $.continue;
+    _block = new Text3("try");
+  } else if ($ instanceof Text2) {
+    let x = $[0];
+    let _pipe2 = toList([new Text3("text"), new Parens(x(false, 0))]);
+    _block = new Flat(_pipe2);
+  } else {
+    let tag$1 = $[0];
+    let kids$1 = $[1];
+    _block = new Text3("unknown: " + tag$1);
+  }
+  let _pipe = _block;
+  return new Indent(_pipe, indent);
+}
+function view_tree(hash2, base) {
+  return (parens, indent) => {
+    let _pipe = lazy_or(
+      (() => {
+        let _pipe2 = base.names;
+        let _pipe$1 = map_get(_pipe2, hash2);
+        return map3(
+          _pipe$1,
+          (name) => {
+            let _pipe$2 = new Text3(name);
+            return new Style(_pipe$2, name_attrs());
+          }
+        );
+      })(),
+      () => {
+        let _pipe2 = base.terms;
+        let _pipe$1 = map_get(_pipe2, hash2);
+        return map3(
+          _pipe$1,
+          (node) => {
+            let _block;
+            let _pipe$2 = node.kids;
+            _block = map(
+              _pipe$2,
+              (_capture) => {
+                return view_tree(_capture, base);
+              }
+            );
+            let kids = _block;
+            return view_ast(node.tag, kids, parens, indent);
+          }
+        );
+      }
+    );
+    return unwrap(_pipe, new Text3("not found: " + hash2));
+  };
+}
+function view_zip(base) {
+  return (inside, zip2) => {
+    let kids = flatten(
+      toList([
+        (() => {
+          let _pipe = zip2.before;
+          return map(
+            _pipe,
+            (_capture) => {
+              return view_tree(_capture, base);
+            }
+          );
+        })(),
+        toList([inside]),
+        (() => {
+          let _pipe = zip2.after;
+          return map(
+            _pipe,
+            (_capture) => {
+              return view_tree(_capture, base);
+            }
+          );
+        })()
+      ])
+    );
+    return (parens, indent) => {
+      return view_ast(zip2.tag, kids, parens, indent);
+    };
+  };
+}
+function view_nav(nav, base) {
+  let initial = (parens, indent) => {
+    let _pipe2 = try$(
+      (() => {
+        let _pipe3 = base.names;
+        return map_get(_pipe3, hash(nav.now));
+      })(),
+      (name) => {
+        let _pipe3 = new Text3(name);
+        let _pipe$12 = new Style(_pipe3, select_attrs());
+        let _pipe$2 = new Style(_pipe$12, name_attrs());
+        return new Ok(_pipe$2);
+      }
+    );
+    return unwrap(
+      _pipe2,
+      (() => {
+        let _block2;
+        let _pipe$12 = nav.now.kids;
+        _block2 = map(
+          _pipe$12,
+          (_capture) => {
+            return view_tree(_capture, base);
+          }
+        );
+        let kids = _block2;
+        let _pipe$2 = view_ast(nav.now.tag, kids, parens, indent);
+        return new Style(_pipe$2, select_attrs());
+      })()
+    );
+  };
+  let _block;
+  let _pipe = nav.history;
+  _block = fold(_pipe, initial, view_zip(base));
+  let r = _block;
+  let _block$1;
+  let _pipe$1 = r(false, 0);
+  _block$1 = render(_pipe$1, 0, toList([]));
+  let r$1 = _block$1;
+  return pre(toList([]), toList([code(toList([]), r$1)]));
 }
 
 // build/dev/javascript/editor/editor.mjs
 var FILEPATH2 = "src/editor.gleam";
-var Model = class extends CustomType {
-  constructor(nav2, base, binds2, mode) {
-    super();
-    this.nav = nav2;
-    this.base = base;
-    this.binds = binds2;
-    this.mode = mode;
-  }
-};
 var Navigate = class extends CustomType {
 };
 var Modify2 = class extends CustomType {
@@ -5720,6 +7431,21 @@ var Modify2 = class extends CustomType {
 var Insert3 = class extends CustomType {
 };
 var Delete2 = class extends CustomType {
+};
+var Name2 = class extends CustomType {
+  constructor($0) {
+    super();
+    this[0] = $0;
+  }
+};
+var Model = class extends CustomType {
+  constructor(nav, base, binds2, mode) {
+    super();
+    this.nav = nav;
+    this.base = base;
+    this.binds = binds2;
+    this.mode = mode;
+  }
 };
 var Keydown = class extends CustomType {
   constructor($0) {
@@ -5733,53 +7459,15 @@ var Keyup = class extends CustomType {
     this[0] = $0;
   }
 };
-function def(tag, kids) {
-  let node = new Node(
-    tag,
-    (() => {
-      let _pipe = kids;
-      return map(_pipe, first2);
-    })()
-  );
-  return [hash(node), node];
-}
-function sample() {
-  let add3 = def("+", toList([]));
-  let a = def("21", toList([]));
-  let b = def("37", toList([]));
-  let final = def("do", toList([add3, a, b]));
-  let terms = toList([add3, a, b, final]);
-  let _block;
-  let _pipe = toList([[a, "a"], [b, "b"]]);
-  _block = map(
-    _pipe,
-    (_capture) => {
-      return map_first(_capture, first2);
-    }
-  );
-  let names = _block;
-  let base = new Base(from_list(terms), from_list(names));
-  return [
-    base,
-    (() => {
-      let _pipe$1 = final;
-      return first2(_pipe$1);
-    })()
-  ];
-}
-function nav(id, base) {
-  let _block;
-  let _pipe = base.terms;
-  let _pipe$1 = map_get(_pipe, id);
-  _block = unwrap(_pipe$1, new Node("unfound", toList([])));
-  let node = _block;
-  return new Nav([id, node], toList([]));
-}
 function init(_) {
   let binds2 = binds();
-  let $ = sample();
+  let $ = not_run();
   let base = $[0];
-  let id_final = $[1];
+  let final = $[1];
+  let _block;
+  let _pipe = final;
+  _block = second(_pipe);
+  let final$1 = _block;
   let keydown = from(
     (dispatch) => {
       return subscribeKeydown(
@@ -5798,116 +7486,162 @@ function init(_) {
   );
   let effect = batch(toList([keydown, keyup]));
   let mode = new Navigate();
-  return [new Model(nav(id_final, base), base, binds2, mode), effect];
+  return [new Model(new Nav(final$1, toList([])), base, binds2, mode), effect];
 }
-function up2(model, action) {
-  if (action instanceof Insert2) {
-    let _record = model;
-    return new Model(_record.nav, _record.base, _record.binds, new Navigate());
-  } else if (action instanceof Delete) {
-    let _record = model;
-    return new Model(_record.nav, _record.base, _record.binds, new Navigate());
+function key_up(model, action) {
+  let $ = model.mode;
+  if ($ instanceof Insert3) {
+    if (action instanceof Insert2) {
+      let _record = model;
+      return new Model(_record.nav, _record.base, _record.binds, new Navigate());
+    } else {
+      return model;
+    }
+  } else if ($ instanceof Delete2) {
+    if (action instanceof Delete) {
+      let _record = model;
+      return new Model(_record.nav, _record.base, _record.binds, new Navigate());
+    } else {
+      return model;
+    }
   } else {
     return model;
   }
 }
-function down2(model, action) {
+function run3(model, insert4, delete$2, navigate) {
+  let del_mode = model.mode;
+  let $ = model.mode;
+  if ($ instanceof Navigate) {
+    let _block;
+    let $2 = navigate(model.nav, model.base);
+    if ($2 instanceof Ok) {
+      let new$8 = $2[0];
+      _block = new$8;
+    } else {
+      _block = [model.nav, model.base];
+    }
+    let $1 = _block;
+    let nav = $1[0];
+    let base = $1[1];
+    let _record = model;
+    return new Model(nav, base, _record.binds, _record.mode);
+  } else if ($ instanceof Insert3) {
+    let _block;
+    let $2 = insert4(model.nav, model.base);
+    if ($2 instanceof Ok) {
+      let nav2 = $2[0][0];
+      let base2 = $2[0][1];
+      _block = [nav2, base2, new Modify2()];
+    } else {
+      _block = [model.nav, model.base, model.mode];
+    }
+    let $1 = _block;
+    let nav = $1[0];
+    let base = $1[1];
+    let mode = $1[2];
+    let _record = model;
+    return new Model(nav, base, _record.binds, mode);
+  } else if ($ instanceof Delete2) {
+    let _block;
+    let $2 = delete$2(model.nav);
+    if ($2 instanceof Ok) {
+      let nav2 = $2[0];
+      _block = [nav2, del_mode];
+    } else {
+      _block = [model.nav, model.mode];
+    }
+    let $1 = _block;
+    let nav = $1[0];
+    let mode = $1[1];
+    let _record = model;
+    return new Model(nav, _record.base, _record.binds, mode);
+  } else {
+    return model;
+  }
+}
+function key_down(model, action) {
+  let base_down = (nav, base) => {
+    let id2 = hash(nav.now);
+    return guard(
+      (() => {
+        let _pipe = base.names;
+        return has_key(_pipe, id2);
+      })(),
+      (() => {
+        let _block;
+        let _pipe = base.names;
+        _block = delete$(_pipe, id2);
+        let names = _block;
+        let _block$1;
+        let _record = base;
+        _block$1 = new Base(_record.terms, names);
+        let base$1 = _block$1;
+        return new Ok([nav, base$1]);
+      })(),
+      () => {
+        return down(nav, base);
+      }
+    );
+  };
   if (action instanceof Up) {
-    let $ = model.mode;
-    if ($ instanceof Insert3) {
-      let $1 = up_insert(model.nav, model.base);
-      let nav$1 = $1[0];
-      let base = $1[1];
-      let _record = model;
-      return new Model(nav$1, base, _record.binds, _record.mode);
-    } else {
-      let nav$1 = up(model.nav, model.base);
-      let _record = model;
-      return new Model(nav$1, _record.base, _record.binds, _record.mode);
-    }
+    return run3(model, up_insert, up_delete, up);
   } else if (action instanceof Down) {
-    let $ = model.mode;
-    if ($ instanceof Insert3) {
-      let $1 = down_insert(model.nav, model.base);
-      let nav$1 = $1[0];
-      let base = $1[1];
-      let _record = model;
-      return new Model(nav$1, base, _record.binds, _record.mode);
-    } else {
-      let nav$1 = down(model.nav, model.base);
-      let _record = model;
-      return new Model(nav$1, _record.base, _record.binds, _record.mode);
-    }
+    return run3(model, down_insert, down_delete, base_down);
   } else if (action instanceof Left) {
-    let $ = model.mode;
-    if ($ instanceof Insert3) {
-      let $1 = left_insert(model.nav, model.base);
-      let nav$1 = $1[0];
-      let base = $1[1];
-      let _record = model;
-      return new Model(nav$1, base, _record.binds, _record.mode);
-    } else {
-      let nav$1 = left(model.nav, model.base);
-      let _record = model;
-      return new Model(nav$1, _record.base, _record.binds, _record.mode);
-    }
+    return run3(model, left_insert, left_delete, left);
   } else if (action instanceof Right) {
-    let $ = model.mode;
-    if ($ instanceof Insert3) {
-      let $1 = right_insert(model.nav, model.base);
-      let nav$1 = $1[0];
-      let base = $1[1];
-      let _record = model;
-      return new Model(nav$1, base, _record.binds, _record.mode);
-    } else {
-      let nav$1 = right(model.nav, model.base);
-      let _record = model;
-      return new Model(nav$1, _record.base, _record.binds, _record.mode);
-    }
+    return run3(model, right_insert, right_delete, right);
   } else if (action instanceof Insert2) {
-    let _record = model;
-    return new Model(_record.nav, _record.base, _record.binds, new Insert3());
+    return guard(
+      isEqual(model.mode, new Navigate()),
+      (() => {
+        let _record = model;
+        return new Model(_record.nav, _record.base, _record.binds, new Insert3());
+      })(),
+      () => {
+        return model;
+      }
+    );
   } else if (action instanceof Delete) {
-    let _record = model;
-    return new Model(_record.nav, _record.base, _record.binds, new Delete2());
+    return guard(
+      isEqual(model.mode, new Navigate()),
+      (() => {
+        let _record = model;
+        return new Model(_record.nav, _record.base, _record.binds, new Delete2());
+      })(),
+      () => {
+        return model;
+      }
+    );
   } else if (action instanceof Run) {
-    let $ = model.nav.now;
-    let hash$1 = $[0];
-    let node = $[1];
-    let $1 = run_node(node, model.base, from_list(toList([])));
-    if ($1 instanceof Ok) {
-      let node$1 = $1[0];
-      let id = hash(node$1);
-      let nav$1 = new Nav([id, node$1], model.nav.history);
-      let _block;
-      let _pipe = model.base.terms;
-      _block = insert(_pipe, id, node$1);
-      let terms = _block;
-      let _block$1;
-      let _record = model.base;
-      _block$1 = new Base(terms, _record.names);
-      let base = _block$1;
-      let _record$1 = model;
-      return new Model(nav$1, base, _record$1.binds, _record$1.mode);
+    let node = model.nav.now;
+    let $ = run_node(node, model.base, default_ctx());
+    if ($ instanceof Ok) {
+      let node$1 = $[0][0];
+      let base = $[0][1];
+      let nav = new Nav(node$1, model.nav.history);
+      let _record = model;
+      return new Model(nav, base, _record.binds, _record.mode);
     } else {
-      let msg = $1[0];
-      echo("couldn't run: " + msg, "src/editor.gleam", 217);
+      let msg = $[0];
+      echo("couldn't run: " + msg, "src/editor.gleam", 206);
       return model;
     }
-  } else {
+  } else if (action instanceof Modify) {
     let _record = model;
     return new Model(_record.nav, _record.base, _record.binds, new Modify2());
+  } else {
+    let _record = model;
+    return new Model(_record.nav, _record.base, _record.binds, new Name2(""));
   }
 }
 function update2(model, msg) {
   if (msg instanceof Keydown) {
     let x = msg[0];
-    echo("down: " + x, "src/editor.gleam", 94);
+    echo("down: " + x, "src/editor.gleam", 70);
     let $ = model.mode;
     if ($ instanceof Modify2) {
-      let $1 = model.nav.now;
-      let hash$1 = $1[0];
-      let node = $1[1];
+      let node = model.nav.now;
       if (x === "Enter") {
         let mode = new Navigate();
         let _block;
@@ -5921,15 +7655,14 @@ function update2(model, msg) {
         _block = drop_end(_pipe, 1);
         let tag = _block;
         let node$1 = new Node(tag, node.kids);
-        let id = hash(node$1);
-        let now = [id, node$1];
+        let id2 = hash(node$1);
         let _block$1;
         let _record = model.nav;
-        _block$1 = new Nav(now, _record.history);
-        let nav$1 = _block$1;
+        _block$1 = new Nav(node$1, _record.history);
+        let nav = _block$1;
         let _block$2;
         let _pipe$1 = model.base.terms;
-        _block$2 = insert(_pipe$1, id, node$1);
+        _block$2 = insert(_pipe$1, id2, node$1);
         let terms = _block$2;
         let _block$3;
         let _record$1 = model.base;
@@ -5937,46 +7670,104 @@ function update2(model, msg) {
         let base = _block$3;
         let _block$4;
         let _record$2 = model;
-        _block$4 = new Model(nav$1, base, _record$2.binds, _record$2.mode);
+        _block$4 = new Model(nav, base, _record$2.binds, _record$2.mode);
         let model$1 = _block$4;
         return [model$1, none()];
       } else {
-        let $2 = string_length(x) === 1;
-        if ($2) {
-          let node$1 = new Node(node.tag + x, node.kids);
-          let id = hash(node$1);
-          let now = [id, node$1];
-          let _block;
-          let _record = model.nav;
-          _block = new Nav(now, _record.history);
-          let nav$1 = _block;
-          let _block$1;
-          let _pipe = model.base.terms;
-          _block$1 = insert(_pipe, id, node$1);
-          let terms = _block$1;
-          let _block$2;
-          let _record$1 = model.base;
-          _block$2 = new Base(terms, _record$1.names);
-          let base = _block$2;
-          let _block$3;
-          let _record$2 = model;
-          _block$3 = new Model(nav$1, base, _record$2.binds, _record$2.mode);
-          let model$1 = _block$3;
-          return [model$1, none()];
-        } else {
-          return [model, none()];
-        }
+        return guard(
+          string_length(x) !== 1,
+          [model, none()],
+          () => {
+            let node$1 = new Node(node.tag + x, node.kids);
+            let id2 = hash(node$1);
+            let _block;
+            let _record = model.nav;
+            _block = new Nav(node$1, _record.history);
+            let nav = _block;
+            let _block$1;
+            let _pipe = model.base.terms;
+            _block$1 = insert(_pipe, id2, node$1);
+            let terms = _block$1;
+            let _block$2;
+            let _record$1 = model.base;
+            _block$2 = new Base(terms, _record$1.names);
+            let base = _block$2;
+            let _block$3;
+            let _record$2 = model;
+            _block$3 = new Model(nav, base, _record$2.binds, _record$2.mode);
+            let model$1 = _block$3;
+            return [model$1, none()];
+          }
+        );
+      }
+    } else if ($ instanceof Name2) {
+      let name = $[0];
+      if (x === "Enter") {
+        let mode = new Navigate();
+        let id2 = hash(model.nav.now);
+        let _block;
+        let _pipe = model.base.terms;
+        _block = insert(_pipe, id2, model.nav.now);
+        let terms = _block;
+        let _block$1;
+        let _pipe$1 = model.base.names;
+        _block$1 = insert(_pipe$1, id2, name);
+        let names = _block$1;
+        let base = new Base(terms, names);
+        let _block$2;
+        let _record = model;
+        _block$2 = new Model(_record.nav, base, _record.binds, mode);
+        let model$1 = _block$2;
+        return [model$1, none()];
+      } else if (x === "Backspace") {
+        let _block;
+        let _pipe = name;
+        _block = drop_end(_pipe, 1);
+        let name$1 = _block;
+        let _block$1;
+        let _record = model;
+        _block$1 = new Model(
+          _record.nav,
+          _record.base,
+          _record.binds,
+          new Name2(name$1)
+        );
+        let model$1 = _block$1;
+        return [model$1, none()];
+      } else {
+        return guard(
+          string_length(x) !== 1,
+          [model, none()],
+          () => {
+            let _block;
+            let _record = model;
+            _block = new Model(
+              _record.nav,
+              _record.base,
+              _record.binds,
+              new Name2(name + x)
+            );
+            let model$1 = _block;
+            return [model$1, none()];
+          }
+        );
       }
     } else {
       let $1 = (() => {
         let _pipe = model.binds;
-        return key_find(_pipe, x);
+        return key_find(
+          _pipe,
+          (() => {
+            let _pipe$1 = x;
+            return lowercase(_pipe$1);
+          })()
+        );
       })();
       if ($1 instanceof Ok) {
         let action = $1[0];
         let _block;
         let _pipe = model;
-        _block = down2(_pipe, action);
+        _block = key_down(_pipe, action);
         let model$1 = _block;
         return [model$1, none()];
       } else {
@@ -5985,21 +7776,22 @@ function update2(model, msg) {
     }
   } else {
     let x = msg[0];
-    echo("up: " + x, "src/editor.gleam", 84);
-    let $ = (() => {
-      let _pipe = model.binds;
-      return key_find(_pipe, x);
-    })();
-    if ($ instanceof Ok) {
-      let action = $[0];
-      let _block;
-      let _pipe = model;
-      _block = up2(_pipe, action);
-      let model$1 = _block;
-      return [model$1, none()];
-    } else {
-      return [model, none()];
-    }
+    echo("up: " + x, "src/editor.gleam", 61);
+    let _pipe = try$(
+      (() => {
+        let _pipe2 = model.binds;
+        return key_find(_pipe2, x);
+      })(),
+      (action) => {
+        let _block;
+        let _pipe2 = model;
+        _block = key_up(_pipe2, action);
+        let model$1 = _block;
+        let _pipe$1 = [model$1, none()];
+        return new Ok(_pipe$1);
+      }
+    );
+    return unwrap(_pipe, [model, none()]);
   }
 }
 function view_bind(bind) {
@@ -6024,158 +7816,15 @@ function view_bind(bind) {
   );
 }
 function view_binds(binds2) {
-  let _block;
-  let _pipe = binds2;
-  _block = map(_pipe, view_bind);
-  let binds$1 = _block;
-  return div(toList([class$("space-x-8")]), binds$1);
-}
-var nbsp = "\xA0";
-function sep(xs) {
-  let _pipe = xs;
-  return intersperse(_pipe, text3(nbsp));
-}
-function view_ast(tag, kids, mode) {
-  let _block;
-  if (mode instanceof Navigate) {
-    _block = text3(tag);
-  } else if (mode instanceof Modify2) {
-    let a = span(
-      toList([class$("text-white")]),
-      toList([text3(tag)])
-    );
-    let b = span(
-      toList([class$("text-red-500 font-bold")]),
-      toList([text3("_")])
-    );
-    _block = span(
-      toList([class$("bg-black/50 rounded-xl")]),
-      toList([a, b])
-    );
-  } else if (mode instanceof Insert3) {
-    _block = text3("insert");
-  } else {
-    _block = text3("delete");
-  }
-  let tag_view = _block;
-  let _block$1;
-  let $ = is_empty2(kids);
-  if ($) {
-    _block$1 = toList([tag_view]);
-  } else {
-    _block$1 = flatten(
-      toList([
-        toList([tag_view]),
-        toList([text3("[")]),
-        (() => {
-          let _pipe = kids;
-          return sep(_pipe);
-        })(),
-        toList([text3("]")])
-      ])
-    );
-  }
-  let xs = _block$1;
-  return span(toList([]), xs);
+  return div(
+    toList([class$("space-x-8")]),
+    (() => {
+      let _pipe = binds2;
+      return map(_pipe, view_bind);
+    })()
+  );
 }
 var wallpaper = "https://external-content.duckduckgo.com/iu/?u=https%3A%2F%2Fcdn.wallpapersafari.com%2F12%2F90%2FM67kEJ.jpg&f=1&nofb=1&ipt=b3891a3fb297a81aa3b9df3cae22e7fca14b20385a1cd9f02e7441ea9fdb71fc";
-function view_tree_result(hash2, base) {
-  return lazy_or(
-    (() => {
-      let _pipe = base.names;
-      let _pipe$1 = map_get(_pipe, hash2);
-      return map3(
-        _pipe$1,
-        (name) => {
-          return span(
-            toList([class$("text-green-200")]),
-            toList([text3(name)])
-          );
-        }
-      );
-    })(),
-    () => {
-      let _pipe = base.terms;
-      let _pipe$1 = map_get(_pipe, hash2);
-      return map3(
-        _pipe$1,
-        (node) => {
-          return view_ast(
-            node.tag,
-            (() => {
-              let _pipe$2 = node.kids;
-              return map(
-                _pipe$2,
-                (_capture) => {
-                  return view_tree(_capture, base);
-                }
-              );
-            })(),
-            new Navigate()
-          );
-        }
-      );
-    }
-  );
-}
-function view_tree(hash2, base) {
-  let _pipe = view_tree_result(hash2, base);
-  return unwrap(_pipe, text3("not found"));
-}
-function view_zip(base) {
-  return (inside, zip2) => {
-    let zip$1 = zip2[1];
-    let kids = flatten(
-      toList([
-        (() => {
-          let _pipe = zip$1.before;
-          return map(
-            _pipe,
-            (_capture) => {
-              return view_tree(_capture, base);
-            }
-          );
-        })(),
-        toList([inside]),
-        (() => {
-          let _pipe = zip$1.after;
-          return map(
-            _pipe,
-            (_capture) => {
-              return view_tree(_capture, base);
-            }
-          );
-        })()
-      ])
-    );
-    return view_ast(zip$1.tag, kids, new Navigate());
-  };
-}
-function view_nav(nav2, base, mode) {
-  let $ = nav2.now;
-  let hash$1 = $[0];
-  let node = $[1];
-  let i = span(
-    toList([class$("bg-black/50 rounded-xl py-2")]),
-    toList([
-      view_ast(
-        node.tag,
-        (() => {
-          let _pipe2 = node.kids;
-          return map(
-            _pipe2,
-            (_capture) => {
-              return view_tree(_capture, base);
-            }
-          );
-        })(),
-        mode
-      )
-    ])
-  );
-  let _pipe = nav2.history;
-  return fold(_pipe, i, view_zip(base));
-}
 function view(model) {
   return div(
     toList([
@@ -6188,10 +7837,10 @@ function view(model) {
       div(
         toList([
           class$(
-            "bg-black/20 backdrop-blur-sm rounded-2xl p-16 shadow-lg space-y-8 text-2xl"
+            "bg-black/20 backdrop-blur-md rounded-3xl p-16 shadow-lg space-y-8 text-2xl"
           )
         ]),
-        toList([view_nav(model.nav, model.base, model.mode)])
+        toList([view_nav(model.nav, model.base)])
       ),
       footer(
         toList([
@@ -6212,10 +7861,10 @@ function main() {
       "let_assert",
       FILEPATH2,
       "editor",
-      18,
+      28,
       "main",
       "Pattern match failed, no pattern matched the value.",
-      { value: $, start: 400, end: 449, pattern_start: 411, pattern_end: 416 }
+      { value: $, start: 501, end: 550, pattern_start: 512, pattern_end: 517 }
     );
   }
   return void 0;
